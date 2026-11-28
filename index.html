@@ -1517,7 +1517,7 @@
         let isTestMode = false;
         
         let gameConfig = {
-            projectVersion: 27, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
+            projectVersion: 28, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
             cols: 5, rows: 5,
             titleX: 0, titleY: -220, titleScaleX: 0.7, titleScaleY: 0.7, 
             teamX: 0, teamY: 100, teamScaleX: 0.75, teamScaleY: 0.75, 
@@ -3381,7 +3381,10 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 const block=document.createElement('div'); block.className='question-block'; const isBulk=gameConfig.bulkMode[r];
                 let html=`<div class="question-header"><span>${f.questionFor} ${gameConfig.points[r]} ${f.points}</span></div><label class="radio-group"><input type="checkbox" ${isBulk?'checked':''} onchange="toggleBulkMode(${r},this.checked)"> ${f.bulk}</label>`;
                 if(isBulk){
-                    html+=`<textarea rows="4" oninput="handleBulkInput(${r},this.value)">${escapeHtml(gameConfig.bulkText[r]||'')}</textarea>`;
+                    const parsedCount = getBulkLines(gameConfig.bulkText[r]||'').length;
+                    html+=`<textarea rows="6" oninput="handleBulkInput(${r},this.value);updateBulkParseStatus(${r})">${escapeHtml(gameConfig.bulkText[r]||'')}</textarea>
+                        <div id="bulk-status-${r}" class="mini-note" style="margin:7px 0 10px;color:#ff9bea">${bulkStatusText(parsedCount)}</div>
+                        <button type="button" onclick="createCardsFromBulk(${r})" style="width:100%;min-height:42px;font-weight:900">✓ ${bulkCreateLabel()}</button>`;
                     block.innerHTML=html;
                 } else {
                     block.innerHTML=html;
@@ -3447,13 +3450,52 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         function escapeHtml(value){return String(value??'').replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));}
         function escapeAttr(value){return escapeHtml(value).replace(/"/g,'&quot;');}
         
+        function bulkCreateLabel(){
+            const lang=gameConfig.language||'ru';
+            return ({ru:'СОЗДАТЬ КАРТОЧКИ ИЗ СПИСКА',en:'CREATE CARDS FROM LIST',de:'KARTEN AUS LISTE ERSTELLEN',es:'CREAR TARJETAS DESDE LA LISTA',kk:'ТІЗІМНЕН КАРТОЧКАЛАР ЖАСАУ',zh:'从列表创建题目卡',ko:'목록에서 문제 카드 만들기'})[lang]||'CREATE CARDS FROM LIST';
+        }
+        function bulkStatusText(count){
+            const lang=gameConfig.language||'ru', need=gameConfig.cols;
+            const dict={
+                ru:`Распознано вопросов: ${count} из ${need}. Пустые строки игнорируются. Строки распределяются слева направо по категориям.`,
+                en:`Questions recognized: ${count} of ${need}. Blank lines are ignored. Lines are assigned to categories from left to right.`,
+                de:`Erkannte Fragen: ${count} von ${need}. Leerzeilen werden ignoriert. Die Zeilen werden den Kategorien von links nach rechts zugeordnet.`,
+                es:`Preguntas reconocidas: ${count} de ${need}. Se ignoran las líneas vacías. Las líneas se asignan a las categorías de izquierda a derecha.`,
+                kk:`Танылған сұрақтар: ${count}/${need}. Бос жолдар еленбейді. Жолдар санаттарға солдан оңға қарай бөлінеді.`,
+                zh:`已识别题目：${count}/${need}。空行会被忽略，题目按从左到右分配到各类别。`,
+                ko:`인식된 문제: ${count}/${need}. 빈 줄은 무시되며 왼쪽부터 각 카테고리에 배정됩니다.`
+            };
+            return dict[lang]||dict.en;
+        }
+        function getBulkLines(text){
+            return String(text||'').split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
+        }
+        function updateBulkParseStatus(r){
+            const el=document.getElementById(`bulk-status-${r}`); if(el)el.textContent=bulkStatusText(getBulkLines(gameConfig.bulkText[r]||'').length);
+        }
         function toggleBulkMode(r, ch) { gameConfig.bulkMode[r] = ch; renderQuestionsForms(); }
         function handleBulkInput(r, text) { 
             gameConfig.bulkText[r] = text; 
-            let lines = text.split('\n'); 
+            const lines = getBulkLines(text);
             for(let c = 0; c < gameConfig.cols; c++) { 
                 if(lines[c]) handleSmartInput(c, r, lines[c]); 
-            } 
+            }
+        }
+        function createCardsFromBulk(r){
+            const lines=getBulkLines(gameConfig.bulkText[r]||'');
+            if(!lines.length){
+                showEditorNotice?.({title:'',message:bulkStatusText(0),type:'warning',icon:'⚠️'});
+                return;
+            }
+            for(let c=0;c<gameConfig.cols;c++){
+                if(lines[c]) handleSmartInput(c,r,lines[c]);
+            }
+            gameConfig.bulkMode[r]=false;
+            renderQuestionsForms();
+            buildBoard();
+            saveToLocalStorage(true);
+            scheduleHistoryCapture();
+            setTimeout(()=>document.getElementById(`question-card-0-${r}`)?.scrollIntoView({behavior:'smooth',block:'center'}),40);
         }
         function handleSmartInput(c, r, text) {
             const q = gameConfig.questions[c][r];
