@@ -753,7 +753,41 @@
         @keyframes editorDialogFade { from{opacity:0} to{opacity:1} }
         @keyframes editorDialogPop { from{opacity:0;transform:scale(.94) translateY(8px)} to{opacity:1;transform:scale(1) translateY(0)} }
 
-    </style>
+    
+
+        /* ===== STAGE 7d: stable compact editor density inside Genially / iframe =====
+           Keep the left editor close to its direct-open desktop width so cards and tabs
+           do not become vertically stretched just because the iframe viewport is narrower. */
+        :root { --editor-desktop-width: clamp(440px, 30.25vw, 520px); }
+        #editor-ui {
+            flex: 0 0 var(--editor-desktop-width) !important;
+            width: var(--editor-desktop-width) !important;
+            min-width: 440px !important;
+            max-width: 520px !important;
+        }
+        #preview-area {
+            flex: 1 1 auto !important;
+            width: auto !important;
+            min-width: 0 !important;
+        }
+        /* Keep preset/theme cards visually dense when the editor is embedded. */
+        .theme-grid { gap: 10px !important; align-items: stretch; }
+        .theme-card { padding: 12px 12px 10px !important; min-height: 112px !important; }
+        .theme-card-name { font-size: .94rem !important; line-height: 1.12 !important; margin-bottom: 5px !important; }
+        .theme-card-desc { font-size: .76rem !important; line-height: 1.28 !important; }
+        .theme-card-swatches { margin-top: 8px !important; }
+        @media (max-width: 1450px) {
+            :root { --editor-desktop-width: clamp(420px, 31vw, 470px); }
+            #editor-ui { min-width: 420px !important; max-width: 470px !important; }
+            .theme-card-desc { font-size: .73rem !important; line-height: 1.25 !important; }
+            .theme-card-name { font-size: .90rem !important; }
+        }
+        @media (max-width: 1050px) {
+            :root { --editor-desktop-width: 42vw; }
+            #editor-ui { min-width: 0 !important; max-width: none !important; }
+            .theme-grid { grid-template-columns: 1fr 1fr !important; }
+        }
+</style>
 </head>
 <body id="body-tag">
 
@@ -1458,7 +1492,7 @@
         let isTestMode = false;
         
         let gameConfig = {
-            projectVersion: 25, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
+            projectVersion: 26, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
             cols: 5, rows: 5,
             titleX: 0, titleY: -220, titleScaleX: 0.7, titleScaleY: 0.7, 
             teamX: 0, teamY: 100, teamScaleX: 0.75, teamScaleY: 0.75, 
