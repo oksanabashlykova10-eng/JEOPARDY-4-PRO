@@ -6,7 +6,15 @@
     <title>Jeopardy Game Editor PRO by English Bootcamp</title>
     <script>
         if (new URLSearchParams(window.location.search).get('player') === '1') {
-            document.documentElement.classList.add('jeopardy-hosted-player');
+            document.documentElement.classList.add('jeopardy-hosted-player','jeopardy-player-boot');
+            var __jpGuard=document.createElement('style');
+            __jpGuard.id='jeopardy-player-prepaint-guard';
+            __jpGuard.textContent=
+                'html.jeopardy-hosted-player{background:#05070d!important;width:100%!important;height:100%!important;overflow:hidden!important}' +
+                'html.jeopardy-hosted-player body{background:#05070d!important;width:100%!important;height:100%!important;overflow:hidden!important}' +
+                'html.jeopardy-hosted-player #editor-ui,html.jeopardy-hosted-player #preview-tabs{display:none!important}' +
+                'html.jeopardy-player-boot body{visibility:hidden!important;opacity:0!important}';
+            document.head.appendChild(__jpGuard);
         }
     </script>
     <!-- Project version 46: exact v34 base; question audio removed -->
@@ -1679,6 +1687,7 @@
         }
         function showJeopardyPlayerBootError(error) {
             document.documentElement.classList.add('jeopardy-hosted-player');
+            document.documentElement.classList.remove('jeopardy-player-boot');
             document.body.innerHTML = '';
             document.body.style.cssText = 'margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px;background:#07101c;color:#fff;font-family:Arial,sans-serif;text-align:center;';
             const panel = document.createElement('div');
@@ -1689,6 +1698,12 @@
             document.body.appendChild(panel);
         }
         function fitHostedJeopardyPlayer() {
+            if (JEOPARDY_PLAYER_MODE) {
+                const editor=document.getElementById('editor-ui');
+                const tabs=document.getElementById('preview-tabs');
+                if(editor)editor.style.setProperty('display','none','important');
+                if(tabs)tabs.style.setProperty('display','none','important');
+            }
             const stage = document.getElementById('play-mode');
             if (!stage) return;
             const dw = 1600, dh = 900;
@@ -1719,6 +1734,9 @@
                 fitHostedJeopardyPlayer();
                 requestAnimationFrame(() => {
                     fitHostedJeopardyPlayer();
+                    document.documentElement.classList.remove('jeopardy-player-boot');
+                    document.body.style.visibility='visible';
+                    document.body.style.opacity='1';
                     setTimeout(fitHostedJeopardyPlayer, 100);
                 });
                 window.addEventListener('resize', fitHostedJeopardyPlayer, {passive:true});
@@ -1735,14 +1753,14 @@
             return '<div id="' + boxId + '" style="position:relative;width:100%;height:100%;min-height:180px;overflow:hidden;background:#05070d;">' +
                 '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#dffcff;font:700 15px Arial,sans-serif;background:#07101c;z-index:1">Loading game…</div></div>\n' +
                 '<scr' + 'ipt>(function(){var b=document.getElementById(\'' + boxId + '\'),h=atob(\'' + hostEncoded + '\'),p=\'' + safePayload + '\',f=document.createElement(\'iframe\');' +
-                'f.title=\'Jeopardy\';f.src=h+(h.indexOf(\'?\')>-1?\'&\':\'?\')+\'v=47&player=1#\'+p;' +
+                'f.title=\'Jeopardy\';f.src=h+(h.indexOf(\'?\')>-1?\'&\':\'?\')+\'v=48&player=1#\'+p;' +
                 'f.setAttribute(\'allow\',\'autoplay; fullscreen\');f.setAttribute(\'allowfullscreen\',\'\');f.setAttribute(\'scrolling\',\'no\');f.setAttribute(\'referrerpolicy\',\'no-referrer\');' +
                 'f.style.cssText=\'position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:transparent;z-index:2\';' +
                 'f.onload=function(){var l=b.firstElementChild;if(l)l.remove()};b.appendChild(f)})();</scr' + 'ipt>';
         }
         
         let gameConfig = {
-            projectVersion: 47, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
+            projectVersion: 48, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
             cols: 5, rows: 5,
             titleX: 0, titleY: -220, titleScaleX: 0.7, titleScaleY: 0.7, 
             teamX: 0, teamY: 100, teamScaleX: 0.75, teamScaleY: 0.75, 
@@ -3817,7 +3835,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 style:{...DEFAULT_CONFIG.style,...(incoming.style||{})},
                 sounds:{...DEFAULT_CONFIG.sounds,...(incoming.sounds||{})}
             };
-            merged.projectVersion = 47;
+            merged.projectVersion = 48;
             if (!merged.themePreset) merged.themePreset = '';
             if (!merged.visualBundle) merged.visualBundle = '';
             if (!['image','solid','transparent'].includes(merged.startBgMode)) merged.startBgMode = 'image';
