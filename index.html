@@ -4,7 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jeopardy Game Editor PRO by English Bootcamp</title>
-    <!-- Project version 45: exact v34 base; question audio removed -->
+    <script>
+        if (new URLSearchParams(window.location.search).get('player') === '1') {
+            document.documentElement.classList.add('jeopardy-hosted-player');
+        }
+    </script>
+    <!-- Project version 46: exact v34 base; question audio removed -->
     
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Caveat:wght@600&family=Comic+Neue:wght@700&family=Courier+Prime:wght@700&family=Exo+2:wght@400;700&family=Montserrat:wght@600&family=Orbitron:wght@500;900&family=Oswald:wght@500&family=Playfair+Display:wght@600&family=Roboto:wght@500&family=MedievalSharp&display=swap" rel="stylesheet">
     
@@ -78,6 +83,44 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
 
         #app-container { display: flex; width: 100%; height: 100%; }
+
+        /* ===== HOSTED PLAYER MODE FOR GENIALLY ===== */
+        html.jeopardy-hosted-player,
+        html.jeopardy-hosted-player body {
+            width:100% !important; height:100% !important; margin:0 !important;
+            overflow:hidden !important; background:#05070d !important;
+        }
+        html.jeopardy-hosted-player #editor-ui,
+        html.jeopardy-hosted-player #preview-tabs,
+        html.jeopardy-hosted-player .dragger-resizer {
+            display:none !important;
+        }
+        html.jeopardy-hosted-player #app-container {
+            display:block !important; position:fixed !important; inset:0 !important;
+            width:100% !important; height:100% !important; overflow:hidden !important;
+            background:#05070d !important;
+        }
+        html.jeopardy-hosted-player #preview-area {
+            position:absolute !important; inset:0 !important;
+            width:100% !important; height:100% !important; min-width:0 !important;
+            display:block !important; overflow:hidden !important; background:#05070d !important;
+        }
+        html.jeopardy-hosted-player #preview-stage-viewport {
+            position:absolute !important; inset:0 !important;
+            width:100% !important; height:100% !important; min-width:0 !important; min-height:0 !important;
+            overflow:hidden !important; background:#05070d !important;
+        }
+        html.jeopardy-hosted-player #play-mode {
+            position:absolute !important; left:50% !important; top:50% !important;
+            width:1600px !important; height:900px !important; min-width:1600px !important; min-height:900px !important;
+            flex:none !important; transform:translate(-50%,-50%) scale(var(--hosted-player-scale,1)) !important;
+            transform-origin:center center !important; border:0 !important; background:transparent !important;
+        }
+        html.jeopardy-hosted-player #start-screen,
+        html.jeopardy-hosted-player #game-screen,
+        html.jeopardy-hosted-player #question-modal,
+        html.jeopardy-hosted-player #final-screen { cursor:default !important; }
+
         
         /* РЕДАКТОР */
         #editor-ui { width: 32%; min-width: 450px; display: flex; flex-direction: column; background: #f4f4f9; color: #333; box-shadow: 5px 0 15px rgba(0,0,0,0.5); z-index: 10; border-right: 2px solid #ccc; position: relative;}
@@ -1596,8 +1639,8 @@
             for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
             return bytes;
         }
-        async function encodeJeopardyPlayerHtml(fullHTML) {
-            const source = new TextEncoder().encode(String(fullHTML || ''));
+        async function encodeJeopardyPlayerState(state) {
+            const source = new TextEncoder().encode(JSON.stringify(state || {}));
             if ('CompressionStream' in window) {
                 try {
                     const compressed = await new Response(
@@ -1610,9 +1653,9 @@
             }
             return 'j.' + jpBytesToBase64Url(source);
         }
-        async function decodeJeopardyPlayerHtml(payload) {
+        async function decodeJeopardyPlayerState(payload) {
             const raw = String(payload || '').replace(/^#/, '');
-            if (!raw) throw new Error('В ссылке отсутствуют данные игры.');
+            if (!raw) throw new Error('В ссылке отсутствуют настройки игры.');
             const separator = raw.indexOf('.');
             const mode = separator > -1 ? raw.slice(0, separator) : 'j';
             const data = separator > -1 ? raw.slice(separator + 1) : raw;
@@ -1624,33 +1667,62 @@
                     new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
                 ).arrayBuffer());
             }
-            const gameHtml = new TextDecoder().decode(decodedBytes);
-            if (!/^\s*<!doctype html>/i.test(gameHtml) && !/^\s*<html/i.test(gameHtml)) {
-                throw new Error('Данные игры повреждены.');
+            const state = JSON.parse(new TextDecoder().decode(decodedBytes));
+            if (!state || typeof state !== 'object' || !Array.isArray(state.questions)) {
+                throw new Error('Настройки игры повреждены или имеют неверный формат.');
             }
-            return gameHtml;
+            return state;
         }
         function getJeopardyPlayerBaseUrl() {
             try { return atob(JEOPARDY_PLAYER_BASE_B64); }
             catch (error) { return window.location.origin + window.location.pathname; }
         }
         function showJeopardyPlayerBootError(error) {
-            document.documentElement.style.background = '#07101c';
+            document.documentElement.classList.add('jeopardy-hosted-player');
             document.body.innerHTML = '';
             document.body.style.cssText = 'margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px;background:#07101c;color:#fff;font-family:Arial,sans-serif;text-align:center;';
             const panel = document.createElement('div');
             panel.style.cssText = 'max-width:650px;padding:28px;border:2px solid #ff3155;border-radius:18px;background:rgba(10,12,22,.96);box-shadow:0 0 28px rgba(255,49,85,.45)';
             panel.innerHTML = '<div style="font-size:26px;font-weight:800;color:#ff667f;margin-bottom:12px">Игра не загрузилась</div><div style="font-size:16px;line-height:1.5;color:#e8eaf4">' +
-                String(error?.message || error || 'Не удалось прочитать данные игры.') +
+                String(error?.message || error || 'Не удалось прочитать настройки игры.') +
                 '</div><div style="margin-top:14px;font-size:13px;color:#9fa7bd">Сгенерируйте iframe-код заново в актуальной версии редактора.</div>';
             document.body.appendChild(panel);
         }
+        function fitHostedJeopardyPlayer() {
+            const stage = document.getElementById('play-mode');
+            if (!stage) return;
+            const dw = 1600, dh = 900;
+            const vw = Math.max(1, window.innerWidth || document.documentElement.clientWidth || dw);
+            const vh = Math.max(1, window.innerHeight || document.documentElement.clientHeight || dh);
+            const scale = Math.max(.05, Math.min(vw / dw, vh / dh));
+            stage.style.setProperty('--hosted-player-scale', String(scale));
+        }
         async function bootJeopardyHostedPlayer() {
             try {
-                const gameHtml = await decodeJeopardyPlayerHtml(window.location.hash);
-                document.open();
-                document.write(gameHtml);
-                document.close();
+                document.documentElement.classList.add('jeopardy-hosted-player');
+                const state = await decodeJeopardyPlayerState(window.location.hash);
+                gameConfig = normaliseGameConfig(state);
+                initEditorMode(true);
+                isTestMode = true;
+                activeTeamNames = [];
+                stopTimer();
+                const start = document.getElementById('start-screen');
+                const game = document.getElementById('game-screen');
+                const question = document.getElementById('question-modal');
+                const finalScreen = document.getElementById('final-screen');
+                if (start) start.style.display = 'block';
+                if (game) game.style.display = 'none';
+                if (question) question.style.display = 'none';
+                if (finalScreen) finalScreen.style.display = 'none';
+                renderTeamNameInputs();
+                initDraggerPositions();
+                fitHostedJeopardyPlayer();
+                requestAnimationFrame(() => {
+                    fitHostedJeopardyPlayer();
+                    setTimeout(fitHostedJeopardyPlayer, 100);
+                });
+                window.addEventListener('resize', fitHostedJeopardyPlayer, {passive:true});
+                window.addEventListener('orientationchange', () => setTimeout(fitHostedJeopardyPlayer, 80), {passive:true});
             } catch (error) {
                 console.error('Jeopardy player boot error:', error);
                 showJeopardyPlayerBootError(error);
@@ -1663,14 +1735,14 @@
             return '<div id="' + boxId + '" style="position:relative;width:100%;height:100%;min-height:180px;overflow:hidden;background:#05070d;">' +
                 '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#dffcff;font:700 15px Arial,sans-serif;background:#07101c;z-index:1">Loading game…</div></div>\n' +
                 '<scr' + 'ipt>(function(){var b=document.getElementById(\'' + boxId + '\'),h=atob(\'' + hostEncoded + '\'),p=\'' + safePayload + '\',f=document.createElement(\'iframe\');' +
-                'f.title=\'Jeopardy\';f.src=h+(h.indexOf(\'?\')>-1?\'&\':\'?\')+\'player=1#\'+p;' +
+                'f.title=\'Jeopardy\';f.src=h+(h.indexOf(\'?\')>-1?\'&\':\'?\')+\'v=47&player=1#\'+p;' +
                 'f.setAttribute(\'allow\',\'autoplay; fullscreen\');f.setAttribute(\'allowfullscreen\',\'\');f.setAttribute(\'scrolling\',\'no\');f.setAttribute(\'referrerpolicy\',\'no-referrer\');' +
                 'f.style.cssText=\'position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:transparent;z-index:2\';' +
                 'f.onload=function(){var l=b.firstElementChild;if(l)l.remove()};b.appendChild(f)})();</scr' + 'ipt>';
         }
         
         let gameConfig = {
-            projectVersion: 45, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
+            projectVersion: 47, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
             cols: 5, rows: 5,
             titleX: 0, titleY: -220, titleScaleX: 0.7, titleScaleY: 0.7, 
             teamX: 0, teamY: 100, teamScaleX: 0.75, teamScaleY: 0.75, 
@@ -3745,7 +3817,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 style:{...DEFAULT_CONFIG.style,...(incoming.style||{})},
                 sounds:{...DEFAULT_CONFIG.sounds,...(incoming.sounds||{})}
             };
-            merged.projectVersion = 41;
+            merged.projectVersion = 47;
             if (!merged.themePreset) merged.themePreset = '';
             if (!merged.visualBundle) merged.visualBundle = '';
             if (!['image','solid','transparent'].includes(merged.startBgMode)) merged.startBgMode = 'image';
@@ -4178,23 +4250,31 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             highlightPresetCards();
         }
 
-        window.onload = async () => {
+        async function bootstrapJeopardyApplication() {
             if (JEOPARDY_PLAYER_MODE) {
                 await bootJeopardyHostedPlayer();
                 return;
             }
             await loadSavedProject();
-            initEditorMode();
+            initEditorMode(false);
             setInterval(()=>saveToLocalStorage(true), 3000); // Автосохранение каждые 3 сек
-        };
+        }
+        document.addEventListener('DOMContentLoaded', bootstrapJeopardyApplication, {once:true});
+        window.addEventListener('load', () => {
+            if (JEOPARDY_PLAYER_MODE) fitHostedJeopardyPlayer();
+        }, {once:true});
 
-        function initEditorMode() {
-            initPresets(); initCupPresets(); renderPresetCards(); hydrateUI(); initAvatars(); createEditorSparks();
+        function initEditorMode(hosted=false) {
+            initPresets(); initCupPresets(); renderPresetCards(); hydrateUI(); initAvatars();
+            if(!hosted)createEditorSparks();
             toggleCustomSound('correct', gameConfig.sounds.correct); toggleCustomSound('wrong', gameConfig.sounds.wrong); toggleCustomSound('win', gameConfig.sounds.win);
             setLanguage(gameConfig.lang || 'ru'); const activeEditorTab=document.querySelector('.ed-tab-btn.active'); if(activeEditorTab)setActiveEditorNeon(activeEditorTab);
-            if(gameConfig.latexEnabled)ensureEditorMathJax(); updateGridSize(); updateUnderlay(); applyConfigStyles(); renderTeamNameInputs(); buildTeams(); initDraggableItems(); updateTeamSelects(); initPreviewStageSizing();
+            if(gameConfig.latexEnabled)ensureEditorMathJax(); updateGridSize(); updateUnderlay(); applyConfigStyles(); updateFinalBg(false); renderTeamNameInputs(); buildTeams();
+            if(hosted){initDraggerPositions();fitHostedJeopardyPlayer();}
+            else{initDraggableItems();initPreviewStageSizing();}
+            updateTeamSelects();
             document.getElementById('start-screen').style.display='block';document.getElementById('game-screen').style.display='none';
-            updateMediaBudgetDisplay(); seedHistory(); loadBackupList(); setInterval(()=>createBackup('auto'),180000);
+            if(!hosted){updateMediaBudgetDisplay();seedHistory();loadBackupList();setInterval(()=>createBackup('auto'),180000);}
         }
 
         function updateGridSize() {
@@ -5156,62 +5236,36 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         async function optimizeEmbeddedProjectImages(){const tx=projectImageOptimizerText();const targets=[];(gameConfig.questions||[]).forEach((col,c)=>(col||[]).forEach((q,r)=>{const u=q&&q.imageUrl||'';if(/^data:image\/(?!gif)/i.test(u))targets.push({q,c,r,url:u});}));if(!targets.length){await showEditorNotice({title:tx.done,message:tx.none,icon:'🖼'});return;}const ok=await showEditorConfirm({title:tx.title,message:tx.message,icon:'⚡'});if(!ok)return;try{await createBackup('before-image-compress');}catch(e){}const before=targets.reduce((a,x)=>a+dataUrlDecodedBytes(x.url),0);let after=0,changed=0;for(const item of targets){try{const res=await optimizeImageDataUrl(item.url,'question');if(res.dataUrl&&res.after<res.before){item.q.imageUrl=res.dataUrl;changed++;}after+=Math.min(res.after||res.before,res.before);}catch(e){after+=dataUrlDecodedBytes(item.url);}}gameConfig.questions.forEach(col=>col.forEach(q=>{q.hasMedia=!!q.imageUrl;delete q.audioUrl;delete q.mediaUrl;delete q.mediaType;}));renderQuestionsForms();updateMediaBudgetDisplay();saveToLocalStorage(true);scheduleHistoryCapture();const saved=Math.max(0,before-after);await showEditorNotice({title:tx.done,message:changed?`${changed} · ${tx.saved}: ${formatBytes(saved)}`:tx.none,icon:'✅'});}
         function updateMediaBudgetDisplay(exactCodeBytes){const el=document.getElementById('media-weight-card');if(!el)return;const st=getEmbeddedMediaStats(),txt=mediaBudgetText(st,exactCodeBytes);el.className='media-weight-card'+(st.decoded>5*1024*1024?' danger':st.decoded>2.5*1024*1024?' warn':'');el.innerHTML=`<strong>${txt[0]}</strong><br>${txt[1]}${exactCodeBytes?`<br>${txt[2]}`:''}`;const b=document.getElementById('btn-optimize-project-images');if(b)b.textContent=projectImageOptimizerText().button;}
 
-        async function buildRuntimeConfigForPlayerExport(){
-            const runtimeConfig={
-                allowTeamNameInput:gameConfig.allowTeamNameInput,
-                avatars:gameConfig.avatars,
-                categories:gameConfig.categories,
-                colColors:gameConfig.colColors,
-                cols:gameConfig.cols,
-                comboBonus:gameConfig.comboBonus,
-                fireworkColor:gameConfig.fireworkColor,
-                fireworkDuration:gameConfig.fireworkDuration,
-                fireworkMode:gameConfig.fireworkMode,
-                fireworkSound:gameConfig.fireworkSound,
-                fireworkVolume:gameConfig.fireworkVolume,
-                fireworksEnabled:gameConfig.fireworksEnabled,
-                hardMode:gameConfig.hardMode,
-                latexEnabled:gameConfig.latexEnabled,
-                manualReviewEnabled:gameConfig.manualReviewEnabled,
-                points:gameConfig.points,
-                rows:gameConfig.rows,
-                sounds:gameConfig.sounds,
-                teamNames:gameConfig.teamNames,
-                teams:gameConfig.teams,
-                timerLimit:gameConfig.timerLimit,
-                ui:gameConfig.ui,
-                questions:(gameConfig.questions||[]).map(col=>(col||[]).map(q=>({
-                    cellType:q.cellType||'normal',
-                    type:q.type||'unscramble',
-                    text:q.text||'',
-                    imageUrl:q.imageUrl||'',
-                    options:Array.isArray(q.options)?q.options:[],
-                    correctAnswer:q.correctAnswer||'',
-                    explanation:q.explanation||''
-                })))
-            };
+        async function buildPlayerStateForExport(){
+            const state=JSON.parse(JSON.stringify(gameConfig));
+            state.projectVersion=46;
+            delete state.bulkMode; delete state.bulkText;
+            delete state.categoryBulkMode; delete state.categoryBulkText;
+            delete state.questionEntryMode; delete state.forceExportWithErrors;
+            (state.questions||[]).forEach(col=>(col||[]).forEach(q=>{
+                delete q.audioUrl; delete q.mediaUrl; delete q.mediaType;
+                q.hasMedia=!!q.imageUrl;
+            }));
             const targets=[];
-            (runtimeConfig.questions||[]).forEach(col=>(col||[]).forEach(q=>{
+            (state.questions||[]).forEach(col=>(col||[]).forEach(q=>{
                 if(/^data:image\/(?!gif)/i.test(q.imageUrl||''))targets.push(q);
             }));
             if(targets.length){
-                const msg=(gameConfig.lang==='ru'
-                    ? '⚡ Подготовка облегчённых картинок для публикации…'
-                    : '⚡ Optimizing images for publishing…');
-                showSaveStatus(msg,'#38d9ff');
+                showSaveStatus(gameConfig.lang==='ru'?'⚡ Подготовка картинок для публикации…':'⚡ Optimizing images for publishing…','#38d9ff');
                 for(const q of targets){
                     try{
-                        const res=await optimizeImageDataUrl(q.imageUrl,'exportQuestion');
+                        const res=await optimizeImageDataUrl(q.imageUrl,'question');
                         if(res&&res.dataUrl&&res.after<res.before)q.imageUrl=res.dataUrl;
-                    }catch(e){console.warn('Player export image optimization failed',e);}
+                    }catch(error){console.warn('Player image optimization failed',error);}
                 }
             }
-            return runtimeConfig;
+            return state;
         }
 
         async function generateGameCode() {
             const validation=validateProject(false);renderValidationReport(validation);if(validation.errors.length&&!gameConfig.forceExportWithErrors){showSaveStatus(ft().exportBlocked,'#ff315f');switchEdTab('tab-export',document.getElementById('edtab-export'));return;}if(validation.errors.length&&gameConfig.forceExportWithErrors)showSaveStatus(ft().exportingAnyway,'#ffb000');
-            const runtimeConfig=await buildRuntimeConfigForPlayerExport();
+            const playerState=await buildPlayerStateForExport();
+            const runtimeConfig={allowTeamNameInput:playerState.allowTeamNameInput,avatars:playerState.avatars,categories:playerState.categories,colColors:playerState.colColors,cols:playerState.cols,comboBonus:playerState.comboBonus,fireworkColor:playerState.fireworkColor,fireworkDuration:playerState.fireworkDuration,fireworkMode:playerState.fireworkMode,fireworkSound:playerState.fireworkSound,fireworkVolume:playerState.fireworkVolume,fireworksEnabled:playerState.fireworksEnabled,hardMode:playerState.hardMode,latexEnabled:playerState.latexEnabled,manualReviewEnabled:playerState.manualReviewEnabled,points:playerState.points,rows:playerState.rows,sounds:playerState.sounds,teamNames:playerState.teamNames,teams:playerState.teams,timerLimit:playerState.timerLimit,ui:playerState.ui,questions:(playerState.questions||[]).map(col=>(col||[]).map(q=>({cellType:q.cellType||'normal',type:q.type||'unscramble',text:q.text||'',imageUrl:q.imageUrl||'',options:Array.isArray(q.options)?q.options:[],correctAnswer:q.correctAnswer||'',explanation:q.explanation||''})))};
             let rootStyles = ':root {\n' +
                 '--start-font: ' + gameConfig.style.startFont + '; --start-color: ' + gameConfig.style.startColor + '; --start-title-size: ' + (gameConfig.style.startTitleSize||'3rem') + ';\n' +
                 '--fin-title-font: ' + gameConfig.style.finTitleFont + '; --fin-title-color: ' + gameConfig.style.finTitleColor + ';\n' +
@@ -5394,7 +5448,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 ' document.addEventListener("keydown", function(e) { if(e.key === "F12" || (e.ctrlKey && e.shiftKey && (e.key === "I" || e.key === "J")) || (e.ctrlKey && e.key === "u")) { e.preventDefault(); return false; } });\n' +
                 '</scr' + 'ipt>\n</body>\n</html>';
 
-            const playerPayload = await encodeJeopardyPlayerHtml(fullHTML);
+            const playerPayload = await encodeJeopardyPlayerState(playerState);
             const iframeDirectCode = buildHostedJeopardyIframeCode(playerPayload);
 
             lastGeneratedFullHTML = fullHTML;
