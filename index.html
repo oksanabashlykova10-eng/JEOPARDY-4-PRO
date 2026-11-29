@@ -5,17 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jeopardy Game Editor PRO by English Bootcamp</title>
     <script>
-        if (new URLSearchParams(window.location.search).get('player') === '1') {
-            document.documentElement.classList.add('jeopardy-hosted-player','jeopardy-player-boot');
-            var __jpGuard=document.createElement('style');
+        (function(){
+            var __jpSearch=String(window.location.search||'');
+            var __jpParams=new URLSearchParams(__jpSearch);
+            var __jpIsPlayer=
+                __jpParams.get('player')==='1' ||
+                __jpParams.get('amp;player')==='1' ||
+                /(?:[?&]|&amp;)player=1(?:[&#]|$)/i.test(String(window.location.href||''));
+            if (__jpIsPlayer) {
+                document.documentElement.classList.add('jeopardy-hosted-player','jeopardy-player-boot');
+                window.__JEOPARDY_PLAYER_MODE_EARLY__=true;
+                var __jpGuard=document.createElement('style');
             __jpGuard.id='jeopardy-player-prepaint-guard';
             __jpGuard.textContent=
                 'html.jeopardy-hosted-player{background:#05070d!important;width:100%!important;height:100%!important;overflow:hidden!important}' +
                 'html.jeopardy-hosted-player body{background:#05070d!important;width:100%!important;height:100%!important;overflow:hidden!important}' +
                 'html.jeopardy-hosted-player #editor-ui,html.jeopardy-hosted-player #preview-tabs{display:none!important}' +
                 'html.jeopardy-player-boot body{visibility:hidden!important;opacity:0!important}';
-            document.head.appendChild(__jpGuard);
-        }
+                document.head.appendChild(__jpGuard);
+            }
+        })();
     </script>
     <!-- Project version 46: exact v34 base; question audio removed -->
     
@@ -1629,7 +1638,14 @@
         // ===== GENIALLY HOSTED PLAYER MODE =====
         // Genially получает обычный внешний HTTPS iframe. Сама страница редактора
         // в режиме ?player=1 распаковывает готовую HTML-игру из hash URL.
-        const JEOPARDY_PLAYER_MODE = new URLSearchParams(window.location.search).get('player') === '1';
+        const JEOPARDY_PLAYER_MODE = (() => {
+            if (window.__JEOPARDY_PLAYER_MODE_EARLY__ === true) return true;
+            const search=String(window.location.search||'');
+            const params=new URLSearchParams(search);
+            return params.get('player')==='1' ||
+                   params.get('amp;player')==='1' ||
+                   /(?:[?&]|&amp;)player=1(?:[&#]|$)/i.test(String(window.location.href||''));
+        })();
         const JEOPARDY_PLAYER_BASE_B64 = 'aHR0cHM6Ly9va3NhbmFiYXNobHlrb3ZhMTAtZW5nLmdpdGh1Yi5pby9KRU9QQVJEWS00LVBSTy8=';
 
         function jpBytesToBase64Url(bytes) {
@@ -1751,15 +1767,15 @@
             const host = getJeopardyPlayerBaseUrl();
             const safePayload = String(payload || '').replace(/[^A-Za-z0-9._-]/g, '');
             const sep = host.includes('?') ? '&' : '?';
-            const src = host + sep + 'v=50&player=1#' + safePayload;
-            const escapedSrc = src.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+            const src = host + sep + 'player=1&v=51#' + safePayload;
+            const escapedSrc = src.replace(/"/g,'&quot;');
             return '<iframe src="' + escapedSrc + '" ' +
                 'style="display:block;width:100%;height:100%;border:0;overflow:hidden;background:#05070d;" ' +
                 'allow="autoplay; fullscreen" allowfullscreen scrolling="no" referrerpolicy="no-referrer"></iframe>';
         }
 
         let gameConfig = {
-            projectVersion: 50, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
+            projectVersion: 51, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
             cols: 5, rows: 5,
             titleX: 0, titleY: -220, titleScaleX: 0.7, titleScaleY: 0.7, 
             teamX: 0, teamY: 100, teamScaleX: 0.75, teamScaleY: 0.75, 
@@ -3834,7 +3850,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 style:{...DEFAULT_CONFIG.style,...(incoming.style||{})},
                 sounds:{...DEFAULT_CONFIG.sounds,...(incoming.sounds||{})}
             };
-            merged.projectVersion = 50;
+            merged.projectVersion = 51;
             if (!merged.themePreset) merged.themePreset = '';
             if (!merged.visualBundle) merged.visualBundle = '';
             if (!['image','solid','transparent'].includes(merged.startBgMode)) merged.startBgMode = 'image';
