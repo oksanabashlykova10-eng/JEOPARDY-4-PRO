@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jeopardy Game Editor PRO by English Bootcamp</title>
-    <!-- Project version 32: board/final controls + robust sound previews -->
+    <!-- Project version 45: exact v34 base; question audio removed -->
     
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Caveat:wght@600&family=Comic+Neue:wght@700&family=Courier+Prime:wght@700&family=Exo+2:wght@400;700&family=Montserrat:wght@600&family=Orbitron:wght@500;900&family=Oswald:wght@500&family=Playfair+Display:wght@600&family=Roboto:wght@500&family=MedievalSharp&display=swap" rel="stylesheet">
     
@@ -384,7 +384,6 @@
         @keyframes catWobble { from { transform: rotate(-5deg) scale(1); } to { transform: rotate(5deg) scale(1.1); } }
 
         .media-container img { max-width: 100%; max-height: 35vh; max-height: 35cqh; border-radius: 10px; margin-bottom: 15px; border: 2px solid #555; }
-        .media-container audio { margin-bottom: 15px; width: 80%; }
         
         .choice-container { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
         .btn-choice { background: var(--answer-bg); color: var(--answer-color); border: 1px solid #aaa; border-radius: 10px; padding: 0.62em 1.25em; font-size: var(--answer-size); line-height: 1.2; font-family: var(--answer-font); font-weight: 700; cursor: pointer; transition: 0.2s;}
@@ -658,7 +657,6 @@
         .question-action-grid .q-preview { border-color:#2aa66c; color:#72ffad; }
         .question-action-grid .q-edit { border-color:#4b5d88; }
         .question-action-grid .q-media { border-color:#9a7220; color:#ffd45c; }
-        .question-action-grid .q-audio { border-color:#8b52c7; color:#d9a4ff; }
         .question-action-grid .q-delete { border-color:#7c2940; color:#ff7896; }
         .question-action-grid .q-move { font-size:1rem; }
         .question-action-grid button:disabled { opacity:.28; cursor:not-allowed; box-shadow:none; color:#777; border-color:#30303d; }
@@ -1575,9 +1573,104 @@
     <script>
         const SAVE_KEY = 'jeopardy_pro_save_v1';
         let isTestMode = false;
+
+        // ===== GENIALLY HOSTED PLAYER MODE =====
+        // Genially получает обычный внешний HTTPS iframe. Сама страница редактора
+        // в режиме ?player=1 распаковывает готовую HTML-игру из hash URL.
+        const JEOPARDY_PLAYER_MODE = new URLSearchParams(window.location.search).get('player') === '1';
+        const JEOPARDY_PLAYER_BASE_B64 = 'aHR0cHM6Ly9va3NhbmFiYXNobHlrb3ZhMTAtZW5nLmdpdGh1Yi5pby9KRU9QQVJEWS00LVBSTy8=';
+
+        function jpBytesToBase64Url(bytes) {
+            let binary = '';
+            const chunk = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunk) {
+                binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+            }
+            return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+        }
+        function jpBase64UrlToBytes(value) {
+            const normalized = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+            const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4);
+            const binary = atob(padded);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            return bytes;
+        }
+        async function encodeJeopardyPlayerHtml(fullHTML) {
+            const source = new TextEncoder().encode(String(fullHTML || ''));
+            if ('CompressionStream' in window) {
+                try {
+                    const compressed = await new Response(
+                        new Blob([source]).stream().pipeThrough(new CompressionStream('gzip'))
+                    ).arrayBuffer();
+                    return 'g.' + jpBytesToBase64Url(new Uint8Array(compressed));
+                } catch (error) {
+                    console.warn('Jeopardy gzip compression fallback:', error);
+                }
+            }
+            return 'j.' + jpBytesToBase64Url(source);
+        }
+        async function decodeJeopardyPlayerHtml(payload) {
+            const raw = String(payload || '').replace(/^#/, '');
+            if (!raw) throw new Error('В ссылке отсутствуют данные игры.');
+            const separator = raw.indexOf('.');
+            const mode = separator > -1 ? raw.slice(0, separator) : 'j';
+            const data = separator > -1 ? raw.slice(separator + 1) : raw;
+            const bytes = jpBase64UrlToBytes(data);
+            let decodedBytes = bytes;
+            if (mode === 'g') {
+                if (!('DecompressionStream' in window)) throw new Error('Браузер не поддерживает распаковку игры.');
+                decodedBytes = new Uint8Array(await new Response(
+                    new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+                ).arrayBuffer());
+            }
+            const gameHtml = new TextDecoder().decode(decodedBytes);
+            if (!/^\s*<!doctype html>/i.test(gameHtml) && !/^\s*<html/i.test(gameHtml)) {
+                throw new Error('Данные игры повреждены.');
+            }
+            return gameHtml;
+        }
+        function getJeopardyPlayerBaseUrl() {
+            try { return atob(JEOPARDY_PLAYER_BASE_B64); }
+            catch (error) { return window.location.origin + window.location.pathname; }
+        }
+        function showJeopardyPlayerBootError(error) {
+            document.documentElement.style.background = '#07101c';
+            document.body.innerHTML = '';
+            document.body.style.cssText = 'margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px;background:#07101c;color:#fff;font-family:Arial,sans-serif;text-align:center;';
+            const panel = document.createElement('div');
+            panel.style.cssText = 'max-width:650px;padding:28px;border:2px solid #ff3155;border-radius:18px;background:rgba(10,12,22,.96);box-shadow:0 0 28px rgba(255,49,85,.45)';
+            panel.innerHTML = '<div style="font-size:26px;font-weight:800;color:#ff667f;margin-bottom:12px">Игра не загрузилась</div><div style="font-size:16px;line-height:1.5;color:#e8eaf4">' +
+                String(error?.message || error || 'Не удалось прочитать данные игры.') +
+                '</div><div style="margin-top:14px;font-size:13px;color:#9fa7bd">Сгенерируйте iframe-код заново в актуальной версии редактора.</div>';
+            document.body.appendChild(panel);
+        }
+        async function bootJeopardyHostedPlayer() {
+            try {
+                const gameHtml = await decodeJeopardyPlayerHtml(window.location.hash);
+                document.open();
+                document.write(gameHtml);
+                document.close();
+            } catch (error) {
+                console.error('Jeopardy player boot error:', error);
+                showJeopardyPlayerBootError(error);
+            }
+        }
+        function buildHostedJeopardyIframeCode(payload) {
+            const boxId = 'jeopardy-game-' + Date.now().toString(36);
+            const hostEncoded = JEOPARDY_PLAYER_BASE_B64;
+            const safePayload = String(payload || '').replace(/'/g, '');
+            return '<div id="' + boxId + '" style="position:relative;width:100%;height:100%;min-height:180px;overflow:hidden;background:#05070d;">' +
+                '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#dffcff;font:700 15px Arial,sans-serif;background:#07101c;z-index:1">Loading game…</div></div>\n' +
+                '<scr' + 'ipt>(function(){var b=document.getElementById(\'' + boxId + '\'),h=atob(\'' + hostEncoded + '\'),p=\'' + safePayload + '\',f=document.createElement(\'iframe\');' +
+                'f.title=\'Jeopardy\';f.src=h+(h.indexOf(\'?\')>-1?\'&\':\'?\')+\'player=1#\'+p;' +
+                'f.setAttribute(\'allow\',\'autoplay; fullscreen\');f.setAttribute(\'allowfullscreen\',\'\');f.setAttribute(\'scrolling\',\'no\');f.setAttribute(\'referrerpolicy\',\'no-referrer\');' +
+                'f.style.cssText=\'position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:transparent;z-index:2\';' +
+                'f.onload=function(){var l=b.firstElementChild;if(l)l.remove()};b.appendChild(f)})();</scr' + 'ipt>';
+        }
         
         let gameConfig = {
-            projectVersion: 34, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
+            projectVersion: 45, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
             cols: 5, rows: 5,
             titleX: 0, titleY: -220, titleScaleX: 0.7, titleScaleY: 0.7, 
             teamX: 0, teamY: 100, teamScaleX: 0.75, teamScaleY: 0.75, 
@@ -1627,7 +1720,7 @@
 
         for(let c=0; c<5; c++) {
             let catQuestions = [];
-            for(let r=0; r<5; r++) { catQuestions.push({ cellType: 'normal', rawText: '', type: 'unscramble', text: `Task for ${100 * (r+1)} points...`, imageUrl: '', audioUrl: '', hasMedia: false, options: [], correctAnswer: '', explanation: '' }); }
+            for(let r=0; r<5; r++) { catQuestions.push({ cellType: 'normal', rawText: '', type: 'unscramble', text: `Task for ${100 * (r+1)} points...`, imageUrl: '', hasMedia: false, options: [], correctAnswer: '', explanation: '' }); }
             gameConfig.questions.push(catQuestions);
         }
         const DEFAULT_CONFIG = JSON.parse(JSON.stringify(gameConfig));
@@ -3652,7 +3745,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 style:{...DEFAULT_CONFIG.style,...(incoming.style||{})},
                 sounds:{...DEFAULT_CONFIG.sounds,...(incoming.sounds||{})}
             };
-            merged.projectVersion = 32;
+            merged.projectVersion = 41;
             if (!merged.themePreset) merged.themePreset = '';
             if (!merged.visualBundle) merged.visualBundle = '';
             if (!['image','solid','transparent'].includes(merged.startBgMode)) merged.startBgMode = 'image';
@@ -3708,13 +3801,11 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             })));
             merged.questions.forEach((col,c)=>col.forEach((q,r)=>{
                 const old=((((incoming.questions||[])[c]||[])[r])||{});
-                // Миграция старой схемы: mediaUrl переносим ОДИН раз в imageUrl/audioUrl.
+                // Миграция старой схемы: сохраняем только изображение. Аудио вопросов больше не поддерживается.
                 if(!q.imageUrl && old.hasMedia && old.mediaType==='image') q.imageUrl=old.mediaUrl||'';
-                if(!q.audioUrl && old.hasMedia && old.mediaType==='audio') q.audioUrl=old.mediaUrl||'';
                 q.imageUrl=q.imageUrl||'';
-                q.audioUrl=q.audioUrl||'';
-                q.hasMedia=!!(q.imageUrl||q.audioUrl);
-                // Старые поля больше не храним: они дублировали большие Base64-данные.
+                delete q.audioUrl;
+                q.hasMedia=!!q.imageUrl;
                 delete q.mediaUrl;
                 delete q.mediaType;
             }));
@@ -3907,8 +3998,14 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             }
         }
 
+        function stripQuestionAudioFromConfig(source){
+            const clean=JSON.parse(JSON.stringify(source));
+            (clean.questions||[]).forEach(col=>(col||[]).forEach(q=>{delete q.audioUrl;if(q.mediaType==='audio'){delete q.mediaUrl;delete q.mediaType;}q.hasMedia=!!q.imageUrl;}));
+            return clean;
+        }
+
         function exportProject() {
-            const clean=normaliseGameConfig(JSON.parse(JSON.stringify(gameConfig)));
+            const clean=normaliseGameConfig(JSON.parse(JSON.stringify(stripQuestionAudioFromConfig(gameConfig))));
             const blob=new Blob([JSON.stringify(clean)],{type:'application/json;charset=utf-8'});
             const url=URL.createObjectURL(blob);
             const a=document.createElement('a');
@@ -4081,9 +4178,13 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             highlightPresetCards();
         }
 
-        window.onload = async () => { 
+        window.onload = async () => {
+            if (JEOPARDY_PLAYER_MODE) {
+                await bootJeopardyHostedPlayer();
+                return;
+            }
             await loadSavedProject();
-            initEditorMode(); 
+            initEditorMode();
             setInterval(()=>saveToLocalStorage(true), 3000); // Автосохранение каждые 3 сек
         };
 
@@ -4333,6 +4434,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         const IMAGE_OPT_PROFILES = {
             background:{maxWidth:1600,maxHeight:900,quality:.84,minQuality:.64,targetBytes:480*1024,label:'1600×900'},
             question:{maxWidth:1000,maxHeight:1000,quality:.80,minQuality:.54,targetBytes:140*1024,label:'до 1000 px'},
+            exportQuestion:{maxWidth:640,maxHeight:480,quality:.60,minQuality:.48,targetBytes:62*1024,label:'Genially 640 px'},
             asset:{maxWidth:650,maxHeight:650,quality:.82,minQuality:.60,targetBytes:180*1024,label:'до 650 px'}
         };
         function formatBytes(bytes){ if(!Number.isFinite(bytes))return ''; if(bytes<1024)return bytes+' Б'; if(bytes<1048576)return (bytes/1024).toFixed(bytes<10240?1:0)+' КБ'; return (bytes/1048576).toFixed(2)+' МБ'; }
@@ -4376,13 +4478,8 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         }
         async function handleQImageFile(inp,c,r){
             if(!inp.files||!inp.files[0])return;const q=gameConfig.questions[c][r];
-            try{const result=await optimizeImageFile(inp.files[0],'question');q.imageUrl=result.dataUrl;q.hasMedia=!!(q.imageUrl||q.audioUrl);const urlInput=document.getElementById('image-url-'+c+'-'+r);if(urlInput)urlInput.value='Оптимизированный файл';showOptimizationStatus(`q-image-opt-status-${c}-${r}`,result);updateMediaBudgetDisplay();}
+            try{const result=await optimizeImageFile(inp.files[0],'question');q.imageUrl=result.dataUrl;q.hasMedia=!!q.imageUrl;const urlInput=document.getElementById('image-url-'+c+'-'+r);if(urlInput)urlInput.value='Оптимизированный файл';showOptimizationStatus(`q-image-opt-status-${c}-${r}`,result);updateMediaBudgetDisplay();}
             catch(e){await showEditorNotice({title:'Не удалось загрузить изображение',message:e.message||String(e),type:'danger',icon:'!'});}finally{inp.value='';}
-        }
-        async function handleQAudioFile(inp,c,r){
-            if(!inp.files||!inp.files[0])return;const q=gameConfig.questions[c][r],file=inp.files[0];
-            try{if(!String(file.type||'').startsWith('audio/'))throw new Error('Выбранный файл не является аудио.');if(file.size>8*1024*1024)throw new Error('Аудиофайл слишком большой. Рекомендуется файл до 1 МБ.');q.audioUrl=await readFileAsDataURL(file);q.hasMedia=!!(q.imageUrl||q.audioUrl);const urlInput=document.getElementById('audio-url-'+c+'-'+r);if(urlInput)urlInput.value='Аудиофайл загружен';const st=document.getElementById(`q-audio-opt-status-${c}-${r}`);if(st){st.textContent=`🔊 ${formatBytes(file.size)} · воспроизведение только по нажатию`;st.classList.toggle('warn',file.size>700*1024);}updateMediaBudgetDisplay();}
-            catch(e){await showEditorNotice({title:'Не удалось загрузить аудио',message:e.message||String(e),type:'danger',icon:'!'});}finally{inp.value='';}
         }
 
         function setPreset(t, btn, url) { btn.parentElement.querySelectorAll('.preset-item').forEach(el => el.classList.remove('active')); btn.classList.add('active'); updateBg(t, `url('${url}')`, false); }
@@ -4530,8 +4627,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         function renderQuestionMediaEditor(c,r,q) {
             const l=qct();
             return `<div class="question-media-editor"><div style="font-weight:900;color:var(--pane-neon);margin-bottom:9px">${l.mediaSettings}</div>
-                <div style="padding:9px;border:1px solid #34344b;border-radius:9px;margin-bottom:9px"><div style="font-weight:900;margin-bottom:6px">🖼 ${l.mediaImage}</div><input type="text" id="image-url-${c}-${r}" placeholder="${l.url}" value="${escapeAttr(q.imageUrl||'')}" onchange="updateQuestionMediaUrl(${c},${r},'image',this.value)"><input type="file" accept="image/*" onchange="handleQImageFileAndRefresh(this,${c},${r})"><div class="optimization-status" id="q-image-opt-status-${c}-${r}"></div>${(q.imageUrl||'').trim()?`<button type="button" style="margin-top:7px" onclick="removeQuestionMedia(${c},${r},'image')">✕ ${l.remove||ft().remove} ${l.mediaImage}</button>`:''}</div>
-                <div style="padding:9px;border:1px solid #34344b;border-radius:9px"><div style="font-weight:900;margin-bottom:6px">🔊 ${l.mediaAudio}</div><input type="text" id="audio-url-${c}-${r}" placeholder="${l.url}" value="${escapeAttr(q.audioUrl||'')}" onchange="updateQuestionMediaUrl(${c},${r},'audio',this.value)"><input type="file" accept="audio/*" onchange="handleQAudioFileAndRefresh(this,${c},${r})"><div class="optimization-status" id="q-audio-opt-status-${c}-${r}">${(q.audioUrl||'').startsWith('data:')?'🔊 Аудио встроено · запуск только по нажатию':''}</div>${(q.audioUrl||'').trim()?`<button type="button" style="margin-top:7px" onclick="removeQuestionMedia(${c},${r},'audio')">✕ ${l.remove||ft().remove} ${l.mediaAudio}</button>`:''}</div>
+                <div style="padding:9px;border:1px solid #34344b;border-radius:9px;margin-bottom:9px"><div style="font-weight:900;margin-bottom:6px">🖼 ${l.mediaImage}</div><input type="text" id="image-url-${c}-${r}" placeholder="${l.url}" value="${escapeAttr(q.imageUrl||'')}" onchange="updateQuestionImageUrl(${c},${r},this.value)"><input type="file" accept="image/*" onchange="handleQImageFileAndRefresh(this,${c},${r})"><div class="optimization-status" id="q-image-opt-status-${c}-${r}"></div>${(q.imageUrl||'').trim()?`<button type="button" style="margin-top:7px" onclick="removeQuestionImage(${c},${r})">✕ ${l.remove||ft().remove} ${l.mediaImage}</button>`:''}</div>
             </div>`;
         }
         function questionEntryModeI18n(){
@@ -4585,7 +4681,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             const wrap=document.createElement('div'); wrap.className='question-compact-card'; wrap.id=`question-card-${c}-${r}`; wrap.style.setProperty('--q-accent',gameConfig.colColors[c]);
             const answer=questionAnswerSummary(q); const qText=questionDisplayText(q);
             const special=q.cellType==='cat'?`<span class="question-special-badge">🐱 ${l.specialCat}</span>`:q.cellType==='auction'?`<span class="question-special-badge">🔨 ${l.specialAuction}</span>`:'';
-            const mediaChip=`${(q.imageUrl||'').trim()?`<span class="question-media-chip">🖼 ${l.mediaImage}<button type="button" class="media-chip-remove" title="${l.remove||ft().remove}" onclick="event.stopPropagation();removeQuestionMedia(${c},${r},'image')">×</button></span>`:''}${(q.audioUrl||'').trim()?`<span class="question-media-chip">🔊 ${l.mediaAudio}<button type="button" class="media-chip-remove" title="${l.remove||ft().remove}" onclick="event.stopPropagation();removeQuestionMedia(${c},${r},'audio')">×</button></span>`:''}`;
+            const mediaChip=`${(q.imageUrl||'').trim()?`<span class="question-media-chip">🖼 ${l.mediaImage}<button type="button" class="media-chip-remove" title="${l.remove||ft().remove}" onclick="event.stopPropagation();removeQuestionImage(${c},${r})">×</button></span>`:''}`;
             const editPanel=expanded?`<div class="question-edit-panel">
                 <label>${escapeHtml(gameConfig.categories[c])} · ${gameConfig.points[r]}</label>
                 <select class="ed-sel" onchange="gameConfig.questions[${c}][${r}].cellType=this.value;renderQuestionsForms();" style="margin-bottom:7px">
@@ -4611,11 +4707,10 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                     <button type="button" class="q-move" onclick="moveQuestion(${c},${r},-1)" ${r===0?'disabled':''}>${l.up}</button>
                     <button type="button" class="q-move" onclick="moveQuestion(${c},${r},1)" ${r===gameConfig.rows-1?'disabled':''}>${l.down}</button>
                     <button type="button" class="q-media" onclick="chooseQuestionImageFile(${c},${r})">${l.imageFile}</button>
-                    <button type="button" class="q-media" onclick="openQuestionMediaEditor(${c},${r},'image')">${l.imageUrl}</button>
-                    <button type="button" class="q-audio" onclick="openQuestionMediaEditor(${c},${r},'audio')">${l.audio}</button>
+                    <button type="button" class="q-media" onclick="openQuestionMediaEditor(${c},${r})">${l.imageUrl}</button>
                     <button type="button" class="q-delete" onclick="deleteQuestionCard(${c},${r})">${l.delete}</button>
                 </div>
-                <input class="question-hidden-file" id="q-direct-image-${c}-${r}" type="file" accept="image/*" onchange="handleDirectQuestionFile(this,${c},${r},'image')">
+                <input class="question-hidden-file" id="q-direct-image-${c}-${r}" type="file" accept="image/*" onchange="handleDirectQuestionFile(this,${c},${r})">
                 ${editPanel}`;
             return wrap;
         }
@@ -4663,14 +4758,13 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             const ans=document.getElementById(`question-summary-answer-${c}-${r}`); if(ans){const a=questionAnswerSummary(q);ans.textContent=a.text;ans.className='question-summary-answer '+a.cls;}
         }
         function toggleQuestionEditor(c,r){const key=`${c}-${r}`; if(questionEditorState.has(key))questionEditorState.delete(key);else questionEditorState.add(key);renderQuestionsForms();setTimeout(()=>document.getElementById(`question-card-${c}-${r}`)?.scrollIntoView({block:'nearest'}),20);}
-        function openQuestionMediaEditor(c,r,type){questionEditorState.add(`${c}-${r}`);renderQuestionsForms();setTimeout(()=>{const el=document.getElementById(`${type}-url-${c}-${r}`);if(el){el.focus();el.select();}},30);}
+        function openQuestionMediaEditor(c,r){questionEditorState.add(`${c}-${r}`);renderQuestionsForms();setTimeout(()=>{const el=document.getElementById(`image-url-${c}-${r}`);if(el){el.focus();el.select();}},30);}
         function chooseQuestionImageFile(c,r){const el=document.getElementById(`q-direct-image-${c}-${r}`);if(el)el.click();}
-        async function handleDirectQuestionFile(inp,c,r,type){if(type==='audio')await handleQAudioFile(inp,c,r);else await handleQImageFile(inp,c,r);questionEditorState.add(`${c}-${r}`);renderQuestionsForms();}
+        async function handleDirectQuestionFile(inp,c,r){await handleQImageFile(inp,c,r);questionEditorState.add(`${c}-${r}`);renderQuestionsForms();}
         async function handleQImageFileAndRefresh(inp,c,r){await handleQImageFile(inp,c,r);renderQuestionsForms();}
-        async function handleQAudioFileAndRefresh(inp,c,r){await handleQAudioFile(inp,c,r);renderQuestionsForms();}
-        function updateQuestionMediaUrl(c,r,type,value){const q=gameConfig.questions[c][r];if(type==='audio')q.audioUrl=value;else q.imageUrl=value;q.hasMedia=!!(q.imageUrl||q.audioUrl);updateMediaBudgetDisplay();}
-        function removeQuestionMedia(c,r,type){const q=gameConfig.questions[c][r];if(type==='audio')q.audioUrl='';else q.imageUrl='';q.hasMedia=!!(q.imageUrl||q.audioUrl);renderQuestionsForms();updateMediaBudgetDisplay();saveToLocalStorage(true);scheduleHistoryCapture();}
-        function makeBlankQuestion(r){return{cellType:'normal',rawText:'',type:'unscramble',text:`Task for ${gameConfig.points[r]} points...`,imageUrl:'',audioUrl:'',hasMedia:false,options:[],correctAnswer:'',explanation:''};}
+        function updateQuestionImageUrl(c,r,value){const q=gameConfig.questions[c][r];q.imageUrl=value;q.hasMedia=!!q.imageUrl;updateMediaBudgetDisplay();}
+        function removeQuestionImage(c,r){const q=gameConfig.questions[c][r];q.imageUrl='';q.hasMedia=false;renderQuestionsForms();updateMediaBudgetDisplay();saveToLocalStorage(true);scheduleHistoryCapture();}
+        function makeBlankQuestion(r){return{cellType:'normal',rawText:'',type:'unscramble',text:`Task for ${gameConfig.points[r]} points...`,imageUrl:'',hasMedia:false,options:[],correctAnswer:'',explanation:''};}
         async function deleteQuestionCard(c,r){const l=qct();const ok=await showEditorConfirm({title:l.deleteTitle,message:l.deleteMessage,type:'danger',icon:'✕'});if(!ok)return;gameConfig.questions[c][r]=makeBlankQuestion(r);questionEditorState.delete(`${c}-${r}`);renderQuestionsForms();buildBoard();saveToLocalStorage(true);scheduleHistoryCapture();}
         function moveQuestion(c,r,delta){const nr=r+delta;if(nr<0||nr>=gameConfig.rows)return;const temp=gameConfig.questions[c][r];gameConfig.questions[c][r]=gameConfig.questions[c][nr];gameConfig.questions[c][nr]=temp;questionEditorState.delete(`${c}-${r}`);questionEditorState.delete(`${c}-${nr}`);renderQuestionsForms();buildBoard();saveToLocalStorage(true);scheduleHistoryCapture();setTimeout(()=>document.getElementById(`question-card-${c}-${nr}`)?.scrollIntoView({behavior:'smooth',block:'center'}),40);}
         function escapeHtml(value){return String(value??'').replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));}
@@ -4944,10 +5038,10 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         }
 
         function renderStandardQuestionTask() {
-            const area=document.getElementById('modal-interactive-area'),taskText=document.getElementById('modal-task-text');const modalBox=document.getElementById('modal-content-box');if(modalBox)modalBox.classList.remove('special-mode');area.innerHTML='';area.style.pointerEvents='auto';const q=gameConfig.questions[currentActiveCol][currentActiveRow];taskText.textContent=q.text;const isOpen=q.type==='open',manual=!!gameConfig.manualReviewEnabled||isOpen;const waitForAudio=!!(q.audioUrl||'').trim();
-            if((q.imageUrl||'').trim()){const media=document.createElement('div');media.className='media-container';const img=document.createElement('img');img.src=q.imageUrl;media.appendChild(img);area.appendChild(media);}if((q.audioUrl||'').trim()){const media=document.createElement('div');media.className='media-container';const audio=document.createElement('audio');audio.controls=true;audio.id='active-audio-elem';audio.src=q.audioUrl;audio.preload='metadata';audio.autoplay=false;media.appendChild(audio);area.appendChild(media);}
+            const area=document.getElementById('modal-interactive-area'),taskText=document.getElementById('modal-task-text');const modalBox=document.getElementById('modal-content-box');if(modalBox)modalBox.classList.remove('special-mode');area.innerHTML='';area.style.pointerEvents='auto';const q=gameConfig.questions[currentActiveCol][currentActiveRow];taskText.textContent=q.text;const isOpen=q.type==='open',manual=!!gameConfig.manualReviewEnabled||isOpen;
+            if((q.imageUrl||'').trim()){const media=document.createElement('div');media.className='media-container';const img=document.createElement('img');img.src=q.imageUrl;media.appendChild(img);area.appendChild(media);}
             if(q.type==='choice'||q.type==='truefalse'){const wrap=document.createElement('div');wrap.className='choice-container';q.options.filter(o=>o&&o.trim()).sort(()=>Math.random()-.5).forEach(opt=>{const b=document.createElement('button');b.className='btn-choice';b.textContent=opt;b.onclick=()=>manual?selectManualChoice(b):answerLogic(opt===q.correctAnswer,b);wrap.appendChild(b);});area.appendChild(wrap);}else if(q.type==='input'){const input=document.createElement('input');input.type='text';input.className='input-field';input.placeholder=t('typeAnswer');input.style.background='var(--answer-bg)';input.style.color='var(--answer-color)';disableRuntimeAutocomplete(input,'jeopardy-answer',true);area.append(input,document.createElement('br'));if(!manual){const b=document.createElement('button');b.className='btn-submit';b.textContent=t('check');b.onclick=()=>{const pos=q.correctAnswer.split(',').map(x=>x.trim().toLowerCase());answerLogic(pos.includes(input.value.trim().toLowerCase()),null);};area.appendChild(b);}}else if(q.type==='unscramble'){const line=document.createElement('div');line.className='answer-line';const pool=document.createElement('div');pool.className='word-pool';q.correctAnswer.split(' ').filter(w=>w.trim()).sort(()=>Math.random()-.5).forEach(w=>{const chip=document.createElement('div');chip.className='word-chip';chip.textContent=w;chip.onclick=function(){(this.parentElement===pool?line:pool).appendChild(this);};pool.appendChild(chip);});area.append(line,pool);if(!manual){const b=document.createElement('button');b.className='btn-submit';b.textContent=t('check');b.onclick=()=>answerLogic(Array.from(line.children).map(x=>x.textContent).join(' ')===q.correctAnswer,null);area.appendChild(b);}}
-            if(manual){appendTeacherReviewControls(area);if(isOpen){const showBtn=area.querySelector('.teacher-show');if(showBtn)showBtn.remove();}}if(gameConfig.latexEnabled)typesetMath(document.getElementById('modal-content-box'));if(!waitForAudio)startTimer();else{const audio=document.getElementById('active-audio-elem');if(audio&&gameConfig.timerLimit>0&&isTestMode){const bc=document.getElementById('timer-bar-container'),bf=document.getElementById('timer-bar-fill');bc.style.display='block';bf.style.width='100%';bf.style.background='#ffeb3b';bf.style.boxShadow='0 0 10px #ffeb3b';let timerStarted=false;audio.addEventListener('ended',()=>{if(!timerStarted){timerStarted=true;startTimer();}},{once:true});}}
+            if(manual){appendTeacherReviewControls(area);if(isOpen){const showBtn=area.querySelector('.teacher-show');if(showBtn)showBtn.remove();}}if(gameConfig.latexEnabled)typesetMath(document.getElementById('modal-content-box'));startTimer();
         }
 
         function showCorrectAnswerPlaque(q) {
@@ -4965,7 +5059,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             if(isCorrect){playSound('correct');overlay.style.background='var(--correct-color)';overlay.innerHTML='✓';overlay.style.color='#000';if(el){el.style.borderColor='var(--correct-color)';el.style.background='rgba(0,255,0,.2)';}if(isTestMode){consecutiveCorrect[answeringTeamIndex]=(consecutiveCorrect[answeringTeamIndex]||0)+1;scores[answeringTeamIndex]=(scores[answeringTeamIndex]||0)+currentPoints;if(consecutiveCorrect[answeringTeamIndex]>=3){const card=document.getElementById('team-card-'+answeringTeamIndex);if(card)card.classList.add('combo-glow');if(consecutiveCorrect[answeringTeamIndex]===3)scores[answeringTeamIndex]+=parseInt(gameConfig.comboBonus);}}}
             else{playSound('wrong');overlay.style.background='var(--wrong-color)';overlay.innerHTML='✗';overlay.style.color='#fff';if(el){el.style.borderColor='var(--wrong-color)';el.style.background='rgba(255,0,0,.2)';}if(isTestMode){consecutiveCorrect[answeringTeamIndex]=0;const card=document.getElementById('team-card-'+answeringTeamIndex);if(card)card.classList.remove('combo-glow');if(gameConfig.hardMode)scores[answeringTeamIndex]=(scores[answeringTeamIndex]||0)-currentPoints;}revealCorrectAnswer();}
             showCorrectAnswerPlaque(gameConfig.questions[currentActiveCol][currentActiveRow]);
-            buildTeams();const audioEl=document.getElementById('active-audio-elem');if(audioEl)audioEl.pause();document.querySelectorAll('.teacher-review-controls').forEach(x=>x.remove());
+            buildTeams();document.querySelectorAll('.teacher-review-controls').forEach(x=>x.remove());
             let nextBtn=document.createElement('button');nextBtn.className='btn-next-arrow';nextBtn.innerHTML=t('continue')+' ➔';nextBtn.onclick=closeQuestionModal;document.getElementById('modal-content-box').appendChild(nextBtn);
         }
 
@@ -4996,8 +5090,6 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             if(isTestMode) { document.getElementById('btn-master-test').classList.remove('active-test'); document.getElementById('btn-master-test').innerText = t('test'); document.querySelectorAll('.pr-tab-btn').forEach(b => { b.style.opacity = '1'; b.style.pointerEvents = 'auto'; }); isTestMode = false; }
         }
 
-        document.addEventListener("visibilitychange", function() { if (document.hidden) { const audioEl = document.getElementById("active-audio-elem"); if (audioEl) audioEl.pause(); } });
-        if ("IntersectionObserver" in window) { let observer = new IntersectionObserver((entries) => { entries.forEach(entry => { if (!entry.isIntersecting) { const audioEl = document.getElementById("active-audio-elem"); if (audioEl) audioEl.pause(); } }); }); observer.observe(document.body); }
 
 
         function countUnescapedDollars(text){let n=0;for(let i=0;i<text.length;i++)if(text[i]==='$'&&text[i-1]!=='\\')n++;return n;}
@@ -5061,12 +5153,65 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         function projectImageOptimizerText(){const d={ru:{button:'⚡ СЖАТЬ КАРТИНКИ ПРОЕКТА',title:'Сжать встроенные картинки?',message:'Редактор повторно оптимизирует уже загруженные изображения вопросов. Тексты, аудио и настройки не изменятся. Перед обработкой будет создана резервная копия.',done:'Оптимизация завершена',none:'Встроенных картинок для дополнительного сжатия не найдено.',saved:'Сэкономлено'},en:{button:'⚡ COMPRESS PROJECT IMAGES',title:'Compress embedded images?',message:'The editor will re-optimize images already uploaded to questions. Text, audio and settings will not change. A backup will be created first.',done:'Optimization complete',none:'No embedded question images need additional compression.',saved:'Saved'},de:{button:'⚡ PROJEKTBILDER KOMPRIMIEREN',title:'Eingebettete Bilder komprimieren?',message:'Bereits hochgeladene Fragebilder werden erneut optimiert. Texte, Audio und Einstellungen bleiben unverändert. Vorher wird eine Sicherung erstellt.',done:'Optimierung abgeschlossen',none:'Keine eingebetteten Fragebilder zum zusätzlichen Komprimieren gefunden.',saved:'Gespart'},es:{button:'⚡ COMPRIMIR IMÁGENES DEL PROYECTO',title:'¿Comprimir imágenes incrustadas?',message:'El editor volverá a optimizar las imágenes ya cargadas en las preguntas. El texto, el audio y los ajustes no cambiarán. Antes se creará una copia de seguridad.',done:'Optimización terminada',none:'No hay imágenes incrustadas que necesiten compresión adicional.',saved:'Ahorrado'},kk:{button:'⚡ ЖОБА СУРЕТТЕРІН ҚЫСУ',title:'Кірістірілген суреттерді қысу керек пе?',message:'Редактор сұрақтарға бұрын жүктелген суреттерді қайта оңтайландырады. Мәтін, аудио және баптаулар өзгермейді. Алдымен резервтік көшірме жасалады.',done:'Оңтайландыру аяқталды',none:'Қосымша қысылатын кірістірілген суреттер табылмады.',saved:'Үнемделді'},zh:{button:'⚡ 压缩项目图片',title:'压缩嵌入图片？',message:'编辑器会重新优化已上传到题目中的图片。文字、音频和设置不会改变，并会先创建备份。',done:'优化完成',none:'没有需要进一步压缩的嵌入题目图片。',saved:'已节省'},ko:{button:'⚡ 프로젝트 이미지 압축',title:'내장 이미지를 압축할까요?',message:'질문에 이미 업로드된 이미지를 다시 최적화합니다. 텍스트, 오디오 및 설정은 변경되지 않으며 먼저 백업을 만듭니다.',done:'최적화 완료',none:'추가로 압축할 내장 질문 이미지가 없습니다.',saved:'절약'}};return d[gameConfig.lang]||d.en;}
         function loadImageFromDataUrl(dataUrl){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=dataUrl;});}
         async function optimizeImageDataUrl(dataUrl,profileName='question'){const before=dataUrlDecodedBytes(dataUrl);if(!dataUrl||!dataUrl.startsWith('data:image/')||/^data:image\/gif/i.test(dataUrl))return{dataUrl,before,after:before,skipped:true};const profile=IMAGE_OPT_PROFILES[profileName]||IMAGE_OPT_PROFILES.question;const img=await loadImageFromDataUrl(dataUrl),w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;let scale=Math.min(1,profile.maxWidth/w,profile.maxHeight/h),nw=Math.max(1,Math.round(w*scale)),nh=Math.max(1,Math.round(h*scale)),canvas=document.createElement('canvas'),quality=profile.quality,blob=null;const draw=()=>{canvas.width=nw;canvas.height=nh;const ctx=canvas.getContext('2d',{alpha:true});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,nw,nh);};const encode=q=>new Promise(resolve=>canvas.toBlob(resolve,'image/webp',q));draw();blob=await encode(quality);if(!blob)return{dataUrl,before,after:before,skipped:true};const target=profile.targetBytes||Infinity,minQ=profile.minQuality||.54;while(blob.size>target&&quality>minQ+.01){quality=Math.max(minQ,quality-.07);const n=await encode(quality);if(!n)break;blob=n;}let rounds=0;while(blob.size>target*1.18&&nw>520&&nh>360&&rounds<3){nw=Math.max(1,Math.round(nw*.84));nh=Math.max(1,Math.round(nh*.84));quality=Math.max(minQ,profile.quality-.08);draw();const n=await encode(quality);if(!n)break;blob=n;rounds++;while(blob.size>target&&quality>minQ+.01){quality=Math.max(minQ,quality-.07);const b2=await encode(quality);if(!b2)break;blob=b2;}}if(blob.size>=before)return{dataUrl,before,after:before,width:w,height:h,newWidth:w,newHeight:h,skipped:true};const out=await readFileAsDataURL(blob);return{dataUrl:out,before,after:blob.size,width:w,height:h,newWidth:nw,newHeight:nh,skipped:false};}
-        async function optimizeEmbeddedProjectImages(){const tx=projectImageOptimizerText();const targets=[];(gameConfig.questions||[]).forEach((col,c)=>(col||[]).forEach((q,r)=>{const u=q&&q.imageUrl||'';if(/^data:image\/(?!gif)/i.test(u))targets.push({q,c,r,url:u});}));if(!targets.length){await showEditorNotice({title:tx.done,message:tx.none,icon:'🖼'});return;}const ok=await showEditorConfirm({title:tx.title,message:tx.message,icon:'⚡'});if(!ok)return;try{await createBackup('before-image-compress');}catch(e){}const before=targets.reduce((a,x)=>a+dataUrlDecodedBytes(x.url),0);let after=0,changed=0;for(const item of targets){try{const res=await optimizeImageDataUrl(item.url,'question');if(res.dataUrl&&res.after<res.before){item.q.imageUrl=res.dataUrl;changed++;}after+=Math.min(res.after||res.before,res.before);}catch(e){after+=dataUrlDecodedBytes(item.url);}}gameConfig.questions.forEach(col=>col.forEach(q=>{q.hasMedia=!!(q.imageUrl||q.audioUrl);delete q.mediaUrl;delete q.mediaType;}));renderQuestionsForms();updateMediaBudgetDisplay();saveToLocalStorage(true);scheduleHistoryCapture();const saved=Math.max(0,before-after);await showEditorNotice({title:tx.done,message:changed?`${changed} · ${tx.saved}: ${formatBytes(saved)}`:tx.none,icon:'✅'});}
+        async function optimizeEmbeddedProjectImages(){const tx=projectImageOptimizerText();const targets=[];(gameConfig.questions||[]).forEach((col,c)=>(col||[]).forEach((q,r)=>{const u=q&&q.imageUrl||'';if(/^data:image\/(?!gif)/i.test(u))targets.push({q,c,r,url:u});}));if(!targets.length){await showEditorNotice({title:tx.done,message:tx.none,icon:'🖼'});return;}const ok=await showEditorConfirm({title:tx.title,message:tx.message,icon:'⚡'});if(!ok)return;try{await createBackup('before-image-compress');}catch(e){}const before=targets.reduce((a,x)=>a+dataUrlDecodedBytes(x.url),0);let after=0,changed=0;for(const item of targets){try{const res=await optimizeImageDataUrl(item.url,'question');if(res.dataUrl&&res.after<res.before){item.q.imageUrl=res.dataUrl;changed++;}after+=Math.min(res.after||res.before,res.before);}catch(e){after+=dataUrlDecodedBytes(item.url);}}gameConfig.questions.forEach(col=>col.forEach(q=>{q.hasMedia=!!q.imageUrl;delete q.audioUrl;delete q.mediaUrl;delete q.mediaType;}));renderQuestionsForms();updateMediaBudgetDisplay();saveToLocalStorage(true);scheduleHistoryCapture();const saved=Math.max(0,before-after);await showEditorNotice({title:tx.done,message:changed?`${changed} · ${tx.saved}: ${formatBytes(saved)}`:tx.none,icon:'✅'});}
         function updateMediaBudgetDisplay(exactCodeBytes){const el=document.getElementById('media-weight-card');if(!el)return;const st=getEmbeddedMediaStats(),txt=mediaBudgetText(st,exactCodeBytes);el.className='media-weight-card'+(st.decoded>5*1024*1024?' danger':st.decoded>2.5*1024*1024?' warn':'');el.innerHTML=`<strong>${txt[0]}</strong><br>${txt[1]}${exactCodeBytes?`<br>${txt[2]}`:''}`;const b=document.getElementById('btn-optimize-project-images');if(b)b.textContent=projectImageOptimizerText().button;}
 
-        function generateGameCode() {
+        async function buildRuntimeConfigForPlayerExport(){
+            const runtimeConfig={
+                allowTeamNameInput:gameConfig.allowTeamNameInput,
+                avatars:gameConfig.avatars,
+                categories:gameConfig.categories,
+                colColors:gameConfig.colColors,
+                cols:gameConfig.cols,
+                comboBonus:gameConfig.comboBonus,
+                fireworkColor:gameConfig.fireworkColor,
+                fireworkDuration:gameConfig.fireworkDuration,
+                fireworkMode:gameConfig.fireworkMode,
+                fireworkSound:gameConfig.fireworkSound,
+                fireworkVolume:gameConfig.fireworkVolume,
+                fireworksEnabled:gameConfig.fireworksEnabled,
+                hardMode:gameConfig.hardMode,
+                latexEnabled:gameConfig.latexEnabled,
+                manualReviewEnabled:gameConfig.manualReviewEnabled,
+                points:gameConfig.points,
+                rows:gameConfig.rows,
+                sounds:gameConfig.sounds,
+                teamNames:gameConfig.teamNames,
+                teams:gameConfig.teams,
+                timerLimit:gameConfig.timerLimit,
+                ui:gameConfig.ui,
+                questions:(gameConfig.questions||[]).map(col=>(col||[]).map(q=>({
+                    cellType:q.cellType||'normal',
+                    type:q.type||'unscramble',
+                    text:q.text||'',
+                    imageUrl:q.imageUrl||'',
+                    options:Array.isArray(q.options)?q.options:[],
+                    correctAnswer:q.correctAnswer||'',
+                    explanation:q.explanation||''
+                })))
+            };
+            const targets=[];
+            (runtimeConfig.questions||[]).forEach(col=>(col||[]).forEach(q=>{
+                if(/^data:image\/(?!gif)/i.test(q.imageUrl||''))targets.push(q);
+            }));
+            if(targets.length){
+                const msg=(gameConfig.lang==='ru'
+                    ? '⚡ Подготовка облегчённых картинок для публикации…'
+                    : '⚡ Optimizing images for publishing…');
+                showSaveStatus(msg,'#38d9ff');
+                for(const q of targets){
+                    try{
+                        const res=await optimizeImageDataUrl(q.imageUrl,'exportQuestion');
+                        if(res&&res.dataUrl&&res.after<res.before)q.imageUrl=res.dataUrl;
+                    }catch(e){console.warn('Player export image optimization failed',e);}
+                }
+            }
+            return runtimeConfig;
+        }
+
+        async function generateGameCode() {
             const validation=validateProject(false);renderValidationReport(validation);if(validation.errors.length&&!gameConfig.forceExportWithErrors){showSaveStatus(ft().exportBlocked,'#ff315f');switchEdTab('tab-export',document.getElementById('edtab-export'));return;}if(validation.errors.length&&gameConfig.forceExportWithErrors)showSaveStatus(ft().exportingAnyway,'#ffb000');
-            const runtimeConfig={allowTeamNameInput:gameConfig.allowTeamNameInput,avatars:gameConfig.avatars,categories:gameConfig.categories,colColors:gameConfig.colColors,cols:gameConfig.cols,comboBonus:gameConfig.comboBonus,fireworkColor:gameConfig.fireworkColor,fireworkDuration:gameConfig.fireworkDuration,fireworkMode:gameConfig.fireworkMode,fireworkSound:gameConfig.fireworkSound,fireworkVolume:gameConfig.fireworkVolume,fireworksEnabled:gameConfig.fireworksEnabled,hardMode:gameConfig.hardMode,latexEnabled:gameConfig.latexEnabled,manualReviewEnabled:gameConfig.manualReviewEnabled,points:gameConfig.points,rows:gameConfig.rows,sounds:gameConfig.sounds,teamNames:gameConfig.teamNames,teams:gameConfig.teams,timerLimit:gameConfig.timerLimit,ui:gameConfig.ui,questions:(gameConfig.questions||[]).map(col=>(col||[]).map(q=>({cellType:q.cellType||'normal',type:q.type||'unscramble',text:q.text||'',imageUrl:q.imageUrl||'',audioUrl:q.audioUrl||'',options:Array.isArray(q.options)?q.options:[],correctAnswer:q.correctAnswer||'',explanation:q.explanation||''})))};
+            const runtimeConfig=await buildRuntimeConfigForPlayerExport();
             let rootStyles = ':root {\n' +
                 '--start-font: ' + gameConfig.style.startFont + '; --start-color: ' + gameConfig.style.startColor + '; --start-title-size: ' + (gameConfig.style.startTitleSize||'3rem') + ';\n' +
                 '--fin-title-font: ' + gameConfig.style.finTitleFont + '; --fin-title-color: ' + gameConfig.style.finTitleColor + ';\n' +
@@ -5232,37 +5377,25 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 ' function buildTeams(){const panel=document.getElementById("teams-panel");if(!panel)return;panel.innerHTML="";for(let i=0;i<gameConfig.teams;i++){const card=document.createElement("div");card.className="team-card";if(i===currentTeamIndex)card.classList.add("active");card.id="team-card-"+i;if((scores[i]||0)<0)card.classList.add("negative-score");if((consecutiveCorrect[i]||0)>=3)card.classList.add("combo-glow");const avatar=document.createElement("div");avatar.className="team-avatar";const av=gameConfig.avatars[i]||"";if(av.startsWith("http")||av.startsWith("data:")){const img=document.createElement("img");img.src=av;avatar.appendChild(img);}else{avatar.textContent=av;}const info=document.createElement("div");info.className="team-info";const name=document.createElement("span");name.className="team-name";name.textContent=teamName(i);const score=document.createElement("span");score.className="team-score";score.id="score-"+i;score.textContent=scores[i]||0;info.append(name,score);card.append(avatar,info);panel.appendChild(card);}}\n' +
                 ' function startTimer() { if (gameConfig.timerLimit === 0) return; timeRemaining = gameConfig.timerLimit; const barContainer = document.getElementById("timer-bar-container"); const barFill = document.getElementById("timer-bar-fill"); barContainer.style.display = "block"; barFill.style.width = "100%"; barFill.style.background = "#00ff00"; barFill.style.boxShadow = "0 0 10px #00ff00"; clearInterval(timerInterval); timerInterval = setInterval(() => { timeRemaining--; let percent = (timeRemaining / gameConfig.timerLimit) * 100; barFill.style.width = percent + "%"; if (timeRemaining <= 10 && timeRemaining > 0) { barFill.style.background = "#ff0044"; playTick(true); } else if (timeRemaining > 10) { playTick(false); } if (timeRemaining <= 0) { clearInterval(timerInterval); handleTimeUp(); } }, 1000); }\n' +
                 ' function stopTimer() { clearInterval(timerInterval); const bar = document.getElementById("timer-bar-container"); if(bar) bar.style.display = "none"; }\n' +
-                ' function handleTimeUp() { stopTimer(); playTimeUpSound(); document.getElementById("modal-interactive-area").style.pointerEvents = "none"; const overlay = document.getElementById("result-overlay"); overlay.style.opacity = "1"; overlay.style.background = "var(--wrong-color)"; overlay.innerHTML = "⏱️"; consecutiveCorrect[answeringTeamIndex] = 0; document.getElementById("team-card-" + answeringTeamIndex).classList.remove("combo-glow"); if(gameConfig.hardMode) { scores[answeringTeamIndex] -= currentPoints; } buildTeams(); let q = gameConfig.questions[currentActiveCol][currentActiveRow]; if (q.type === "choice" || q.type === "truefalse") { document.querySelectorAll(".btn-choice").forEach(b => { if(b.innerText === q.correctAnswer) { b.style.borderColor = "var(--correct-color)"; b.style.background = "rgba(0,255,0,0.3)"; } }); } else if (q.type === "input") { let inp = getActiveAnswerInput(); if(inp) { inp.dataset.answerRevealed="true"; inp.value = q.correctAnswer.split(",")[0]; inp.style.borderColor = "var(--correct-color)"; } } else if (q.type === "unscramble") { let ansLine = document.querySelector(".answer-line"); if(ansLine) { ansLine.innerHTML = ""; q.correctAnswer.split(" ").forEach(w => { if(w.trim()) { let chip = document.createElement("div"); chip.className = "word-chip"; chip.innerText = w; chip.style.background = "var(--correct-color)"; chip.style.color = "#000"; ansLine.appendChild(chip); } }); } } showCorrectAnswerPlaque(q); const audioEl = document.getElementById("active-audio-elem"); if(audioEl) audioEl.pause(); let nextBtn = document.createElement("button"); nextBtn.className = "btn-next-arrow"; nextBtn.innerHTML = t("continue") + " ➔"; nextBtn.onclick = closeQuestionModal; document.getElementById("modal-content-box").appendChild(nextBtn); }\n' +
+                ' function handleTimeUp() { stopTimer(); playTimeUpSound(); document.getElementById("modal-interactive-area").style.pointerEvents = "none"; const overlay = document.getElementById("result-overlay"); overlay.style.opacity = "1"; overlay.style.background = "var(--wrong-color)"; overlay.innerHTML = "⏱️"; consecutiveCorrect[answeringTeamIndex] = 0; document.getElementById("team-card-" + answeringTeamIndex).classList.remove("combo-glow"); if(gameConfig.hardMode) { scores[answeringTeamIndex] -= currentPoints; } buildTeams(); let q = gameConfig.questions[currentActiveCol][currentActiveRow]; if (q.type === "choice" || q.type === "truefalse") { document.querySelectorAll(".btn-choice").forEach(b => { if(b.innerText === q.correctAnswer) { b.style.borderColor = "var(--correct-color)"; b.style.background = "rgba(0,255,0,0.3)"; } }); } else if (q.type === "input") { let inp = getActiveAnswerInput(); if(inp) { inp.dataset.answerRevealed="true"; inp.value = q.correctAnswer.split(",")[0]; inp.style.borderColor = "var(--correct-color)"; } } else if (q.type === "unscramble") { let ansLine = document.querySelector(".answer-line"); if(ansLine) { ansLine.innerHTML = ""; q.correctAnswer.split(" ").forEach(w => { if(w.trim()) { let chip = document.createElement("div"); chip.className = "word-chip"; chip.innerText = w; chip.style.background = "var(--correct-color)"; chip.style.color = "#000"; ansLine.appendChild(chip); } }); } } showCorrectAnswerPlaque(q); let nextBtn = document.createElement("button"); nextBtn.className = "btn-next-arrow"; nextBtn.innerHTML = t("continue") + " ➔"; nextBtn.onclick = closeQuestionModal; document.getElementById("modal-content-box").appendChild(nextBtn); }\n' +
                 ' function openRealModal(category, points, colorHex, col, row) { currentActiveCol = col; currentActiveRow = row; answeringTeamIndex = currentTeamIndex; document.getElementById("modal-header-text").innerText = category + " - " + points; const modalBox=document.getElementById("modal-content-box"); modalBox.style.setProperty("--col-color", colorHex); document.getElementById("result-overlay").style.opacity = "0"; document.querySelectorAll(".btn-next-arrow,.correct-answer-plaque").forEach(n=>n.remove()); const q = gameConfig.questions[col][row]; if (q.cellType === "cat") { renderCatBagScreen(colorHex); } else if (q.cellType === "auction") { renderAuctionScreen(colorHex); } else { renderStandardQuestionTask(); } document.getElementById("question-modal").style.display = "flex"; modalBox.scrollTop=0; requestAnimationFrame(()=>{modalBox.scrollTop=0;}); }\n' +
                 ' function renderCatBagScreen(colorHex) { const area = document.getElementById("modal-interactive-area"); const modalBox=document.getElementById("modal-content-box"); if(modalBox)modalBox.classList.add("special-mode"); area.style.pointerEvents = "auto"; document.getElementById("modal-task-text").innerHTML = `<div class="special-screen-title">🐱 ${t("catBag")}</div>`; area.innerHTML = `<div class="cat-bag-img">💰</div><p class="special-prompt">${t("giveQuestion")}</p><div class="special-btn-grid"></div>`; const grid = area.querySelector(".special-btn-grid"); for (let i = 0; i < gameConfig.teams; i++) { if (i !== currentTeamIndex) { const btn = document.createElement("button"); btn.className = "btn-choice"; btn.innerText = teamName(i); btn.onclick = () => { answeringTeamIndex = i; buildTeams(); renderStandardQuestionTask(); }; grid.appendChild(btn); } } }\n' +
                 ' function renderAuctionScreen(colorHex) { const area = document.getElementById("modal-interactive-area"); const modalBox=document.getElementById("modal-content-box"); if(modalBox)modalBox.classList.add("special-mode"); area.style.pointerEvents = "auto"; document.getElementById("modal-task-text").innerHTML = `<div class="special-screen-title">🔨 ${t("auction")}</div>`; area.innerHTML = `<p class="special-prompt">${t("auctionPrompt")}</p><div class="special-auction-controls"><select id="auc-team-sel" class="auction-team-select"></select><input type="number" id="auc-bet-input" class="input-field auction-bet-input" value="${currentPoints}"><button class="btn-submit auction-submit" onclick="submitAuctionData()">${t("playBet")}</button></div>`; const sel = document.getElementById("auc-team-sel"); for(let i=0; i<gameConfig.teams; i++) { sel.innerHTML += `<option value="${i}">${teamName(i)}</option>`; } sel.value = currentTeamIndex; }\n' +
                 ' function submitAuctionData() { answeringTeamIndex = parseInt(document.getElementById("auc-team-sel").value); currentPoints = parseInt(document.getElementById("auc-bet-input").value); buildTeams(); renderStandardQuestionTask(); }\n' +
-                ' function selectManualChoice(button){document.querySelectorAll("#modal-interactive-area .btn-choice").forEach(b=>b.classList.remove("manual-selected"));button.classList.add("manual-selected");} function appendTeacherReviewControls(area){const box=document.createElement("div");box.className="teacher-review-controls";const cap=document.createElement("div");cap.className="teacher-review-caption";cap.textContent=t("teacherReview");const row=document.createElement("div");row.className="teacher-review-buttons";const yes=document.createElement("button");yes.className="teacher-correct";yes.textContent="✓ "+t("acceptAnswer");yes.onclick=()=>answerLogic(true,null,true);const no=document.createElement("button");no.className="teacher-wrong";no.textContent="✕ "+t("rejectAnswer");no.onclick=()=>answerLogic(false,null,true);const show=document.createElement("button");show.className="teacher-show";show.textContent="👁 "+t("showAnswer");show.onclick=()=>revealCorrectAnswer();row.append(yes,no,show);box.append(cap,row);area.appendChild(box);} function renderStandardQuestionTask(){const area=document.getElementById("modal-interactive-area"),taskText=document.getElementById("modal-task-text");const modalBox=document.getElementById("modal-content-box");if(modalBox)modalBox.classList.remove("special-mode");area.innerHTML="";area.style.pointerEvents="auto";const q=gameConfig.questions[currentActiveCol][currentActiveRow];taskText.textContent=q.text;const isOpen=q.type==="open",manual=!!gameConfig.manualReviewEnabled||isOpen,waitForAudio=!!(q.audioUrl||"").trim();if((q.imageUrl||"").trim()){const media=document.createElement("div");media.className="media-container";const img=document.createElement("img");img.src=q.imageUrl;media.appendChild(img);area.appendChild(media);}if((q.audioUrl||"").trim()){const media=document.createElement("div");media.className="media-container";const audio=document.createElement("audio");audio.controls=true;audio.id="active-audio-elem";audio.src=q.audioUrl;audio.preload="metadata";audio.autoplay=false;media.appendChild(audio);area.appendChild(media);}if(q.type==="choice"||q.type==="truefalse"){const wrap=document.createElement("div");wrap.className="choice-container";q.options.filter(o=>o&&o.trim()).sort(()=>Math.random()-.5).forEach(opt=>{const b=document.createElement("button");b.className="btn-choice";b.textContent=opt;b.onclick=()=>manual?selectManualChoice(b):answerLogic(opt===q.correctAnswer,b);wrap.appendChild(b);});area.appendChild(wrap);}else if(q.type==="input"){const input=document.createElement("input");input.type="text";input.className="input-field";input.placeholder=t("typeAnswer");input.style.background="var(--answer-bg)";input.style.color="var(--answer-color)";disableRuntimeAutocomplete(input,"jeopardy-answer",true);area.append(input,document.createElement("br"));if(!manual){const b=document.createElement("button");b.className="btn-submit";b.textContent=t("check");b.onclick=()=>{const pos=q.correctAnswer.split(",").map(x=>x.trim().toLowerCase());answerLogic(pos.includes(input.value.trim().toLowerCase()),null);};area.appendChild(b);}}else if(q.type==="unscramble"){const line=document.createElement("div");line.className="answer-line";const pool=document.createElement("div");pool.className="word-pool";q.correctAnswer.split(" ").filter(w=>w.trim()).sort(()=>Math.random()-.5).forEach(w=>{const chip=document.createElement("div");chip.className="word-chip";chip.textContent=w;chip.onclick=function(){(this.parentElement===pool?line:pool).appendChild(this);};pool.appendChild(chip);});area.append(line,pool);if(!manual){const b=document.createElement("button");b.className="btn-submit";b.textContent=t("check");b.onclick=()=>answerLogic(Array.from(line.children).map(x=>x.textContent).join(" ")===q.correctAnswer,null);area.appendChild(b);}}if(manual){appendTeacherReviewControls(area);if(isOpen){const showBtn=area.querySelector(".teacher-show");if(showBtn)showBtn.remove();}}if(gameConfig.latexEnabled)typesetMath(document.getElementById("modal-content-box"));if(!waitForAudio)startTimer();else{const audio=document.getElementById("active-audio-elem");if(audio&&gameConfig.timerLimit>0){const bc=document.getElementById("timer-bar-container"),bf=document.getElementById("timer-bar-fill");bc.style.display="block";bf.style.width="100%";bf.style.background="#ffeb3b";let timerStarted=false;audio.addEventListener("ended",()=>{if(!timerStarted){timerStarted=true;startTimer();}},{once:true});}}}\n' +
+                ' function selectManualChoice(button){document.querySelectorAll("#modal-interactive-area .btn-choice").forEach(b=>b.classList.remove("manual-selected"));button.classList.add("manual-selected");} function appendTeacherReviewControls(area){const box=document.createElement("div");box.className="teacher-review-controls";const cap=document.createElement("div");cap.className="teacher-review-caption";cap.textContent=t("teacherReview");const row=document.createElement("div");row.className="teacher-review-buttons";const yes=document.createElement("button");yes.className="teacher-correct";yes.textContent="✓ "+t("acceptAnswer");yes.onclick=()=>answerLogic(true,null,true);const no=document.createElement("button");no.className="teacher-wrong";no.textContent="✕ "+t("rejectAnswer");no.onclick=()=>answerLogic(false,null,true);const show=document.createElement("button");show.className="teacher-show";show.textContent="👁 "+t("showAnswer");show.onclick=()=>revealCorrectAnswer();row.append(yes,no,show);box.append(cap,row);area.appendChild(box);} function renderStandardQuestionTask(){const area=document.getElementById("modal-interactive-area"),taskText=document.getElementById("modal-task-text");const modalBox=document.getElementById("modal-content-box");if(modalBox)modalBox.classList.remove("special-mode");area.innerHTML="";area.style.pointerEvents="auto";const q=gameConfig.questions[currentActiveCol][currentActiveRow];taskText.textContent=q.text;const isOpen=q.type==="open",manual=!!gameConfig.manualReviewEnabled||isOpen;if((q.imageUrl||"").trim()){const media=document.createElement("div");media.className="media-container";const img=document.createElement("img");img.src=q.imageUrl;media.appendChild(img);area.appendChild(media);}if(q.type==="choice"||q.type==="truefalse"){const wrap=document.createElement("div");wrap.className="choice-container";q.options.filter(o=>o&&o.trim()).sort(()=>Math.random()-.5).forEach(opt=>{const b=document.createElement("button");b.className="btn-choice";b.textContent=opt;b.onclick=()=>manual?selectManualChoice(b):answerLogic(opt===q.correctAnswer,b);wrap.appendChild(b);});area.appendChild(wrap);}else if(q.type==="input"){const input=document.createElement("input");input.type="text";input.className="input-field";input.placeholder=t("typeAnswer");input.style.background="var(--answer-bg)";input.style.color="var(--answer-color)";disableRuntimeAutocomplete(input,"jeopardy-answer",true);area.append(input,document.createElement("br"));if(!manual){const b=document.createElement("button");b.className="btn-submit";b.textContent=t("check");b.onclick=()=>{const pos=q.correctAnswer.split(",").map(x=>x.trim().toLowerCase());answerLogic(pos.includes(input.value.trim().toLowerCase()),null);};area.appendChild(b);}}else if(q.type==="unscramble"){const line=document.createElement("div");line.className="answer-line";const pool=document.createElement("div");pool.className="word-pool";q.correctAnswer.split(" ").filter(w=>w.trim()).sort(()=>Math.random()-.5).forEach(w=>{const chip=document.createElement("div");chip.className="word-chip";chip.textContent=w;chip.onclick=function(){(this.parentElement===pool?line:pool).appendChild(this);};pool.appendChild(chip);});area.append(line,pool);if(!manual){const b=document.createElement("button");b.className="btn-submit";b.textContent=t("check");b.onclick=()=>answerLogic(Array.from(line.children).map(x=>x.textContent).join(" ")===q.correctAnswer,null);area.appendChild(b);}}if(manual){appendTeacherReviewControls(area);if(isOpen){const showBtn=area.querySelector(".teacher-show");if(showBtn)showBtn.remove();}}if(gameConfig.latexEnabled)typesetMath(document.getElementById("modal-content-box"));startTimer();}\n' +
                 ' function showCorrectAnswerPlaque(q){document.querySelectorAll(".correct-answer-plaque").forEach(x=>x.remove());if(!q||!["choice","truefalse"].includes(q.type)||!(q.explanation||"").trim())return;const box=document.createElement("div");box.className="correct-answer-plaque";const strong=document.createElement("strong");strong.textContent=t("correctAnswerLabel")+": "+(q.correctAnswer||"");const expl=document.createElement("div");expl.className="correct-answer-explanation";expl.textContent=q.explanation;box.append(strong,expl);document.getElementById("modal-content-box").appendChild(box);if(gameConfig.latexEnabled)typesetMath(box);}\n' +
-                ' function answerLogic(isCorrect, el) { stopTimer(); document.getElementById("modal-interactive-area").style.pointerEvents = "none"; const overlay = document.getElementById("result-overlay"); overlay.style.opacity = "1"; let q = gameConfig.questions[currentActiveCol][currentActiveRow]; ensureAudioReady(); if(isCorrect) { playSound("correct"); overlay.style.background = "var(--correct-color)"; overlay.innerHTML = "✓"; overlay.style.color = "#000"; if(el) { el.style.borderColor = "var(--correct-color)"; el.style.background = "rgba(0,255,0,0.2)";} consecutiveCorrect[answeringTeamIndex]++; scores[answeringTeamIndex] += currentPoints; if(consecutiveCorrect[answeringTeamIndex] >= 3) { document.getElementById("team-card-" + answeringTeamIndex).classList.add("combo-glow"); if(consecutiveCorrect[answeringTeamIndex] === 3) { scores[answeringTeamIndex] += parseInt(gameConfig.comboBonus); } } } else { playSound("wrong"); overlay.style.background = "var(--wrong-color)"; overlay.innerHTML = "✗"; overlay.style.color = "#fff"; if(el) { el.style.borderColor = "var(--wrong-color)"; el.style.background = "rgba(255,0,0,0.2)";} consecutiveCorrect[answeringTeamIndex] = 0; document.getElementById("team-card-" + answeringTeamIndex).classList.remove("combo-glow"); if(gameConfig.hardMode) { scores[answeringTeamIndex] -= currentPoints; } if (q.type === "choice" || q.type === "truefalse") { document.querySelectorAll(".btn-choice").forEach(b => { if(b.innerText === q.correctAnswer) { b.style.borderColor = "var(--correct-color)"; b.style.background = "rgba(0,255,0,0.3)"; } }); } else if (q.type === "input") { let inp = getActiveAnswerInput(); if(inp) { inp.dataset.answerRevealed="true"; inp.value = q.correctAnswer.split(",")[0]; inp.style.borderColor = "var(--correct-color)"; } } else if (q.type === "unscramble") { let ansLine = document.querySelector(".answer-line"); if(ansLine) { ansLine.innerHTML = ""; q.correctAnswer.split(" ").forEach(w => { if(w.trim()) { let chip = document.createElement("div"); chip.className = "word-chip"; chip.innerText = w; chip.style.background = "var(--correct-color)"; chip.style.color = "#000"; ansLine.appendChild(chip); } }); } } } showCorrectAnswerPlaque(q); buildTeams(); document.querySelectorAll(".teacher-review-controls").forEach(x=>x.remove()); const audioEl = document.getElementById("active-audio-elem"); if(audioEl) { audioEl.pause(); } let nextBtn = document.createElement("button"); nextBtn.className = "btn-next-arrow"; nextBtn.innerHTML = t("continue") + " ➔"; nextBtn.onclick = closeQuestionModal; document.getElementById("modal-content-box").appendChild(nextBtn); }\n' +
+                ' function answerLogic(isCorrect, el) { stopTimer(); document.getElementById("modal-interactive-area").style.pointerEvents = "none"; const overlay = document.getElementById("result-overlay"); overlay.style.opacity = "1"; let q = gameConfig.questions[currentActiveCol][currentActiveRow]; ensureAudioReady(); if(isCorrect) { playSound("correct"); overlay.style.background = "var(--correct-color)"; overlay.innerHTML = "✓"; overlay.style.color = "#000"; if(el) { el.style.borderColor = "var(--correct-color)"; el.style.background = "rgba(0,255,0,0.2)";} consecutiveCorrect[answeringTeamIndex]++; scores[answeringTeamIndex] += currentPoints; if(consecutiveCorrect[answeringTeamIndex] >= 3) { document.getElementById("team-card-" + answeringTeamIndex).classList.add("combo-glow"); if(consecutiveCorrect[answeringTeamIndex] === 3) { scores[answeringTeamIndex] += parseInt(gameConfig.comboBonus); } } } else { playSound("wrong"); overlay.style.background = "var(--wrong-color)"; overlay.innerHTML = "✗"; overlay.style.color = "#fff"; if(el) { el.style.borderColor = "var(--wrong-color)"; el.style.background = "rgba(255,0,0,0.2)";} consecutiveCorrect[answeringTeamIndex] = 0; document.getElementById("team-card-" + answeringTeamIndex).classList.remove("combo-glow"); if(gameConfig.hardMode) { scores[answeringTeamIndex] -= currentPoints; } if (q.type === "choice" || q.type === "truefalse") { document.querySelectorAll(".btn-choice").forEach(b => { if(b.innerText === q.correctAnswer) { b.style.borderColor = "var(--correct-color)"; b.style.background = "rgba(0,255,0,0.3)"; } }); } else if (q.type === "input") { let inp = getActiveAnswerInput(); if(inp) { inp.dataset.answerRevealed="true"; inp.value = q.correctAnswer.split(",")[0]; inp.style.borderColor = "var(--correct-color)"; } } else if (q.type === "unscramble") { let ansLine = document.querySelector(".answer-line"); if(ansLine) { ansLine.innerHTML = ""; q.correctAnswer.split(" ").forEach(w => { if(w.trim()) { let chip = document.createElement("div"); chip.className = "word-chip"; chip.innerText = w; chip.style.background = "var(--correct-color)"; chip.style.color = "#000"; ansLine.appendChild(chip); } }); } } } showCorrectAnswerPlaque(q); buildTeams(); document.querySelectorAll(".teacher-review-controls").forEach(x=>x.remove()); let nextBtn = document.createElement("button"); nextBtn.className = "btn-next-arrow"; nextBtn.innerHTML = t("continue") + " ➔"; nextBtn.onclick = closeQuestionModal; document.getElementById("modal-content-box").appendChild(nextBtn); }\n' +
                 ' function closeQuestionModal() { document.getElementById("modal-interactive-area").style.pointerEvents = "auto"; stopTimer(); let n = document.querySelector(".btn-next-arrow"); if(n) n.remove(); document.getElementById("question-modal").style.display = "none"; document.getElementById("modal-interactive-area").style.pointerEvents = "auto"; if (activeCell) { activeCell.innerText = ""; activeCell.classList.add("disabled"); activeCell = null; } questionsAnswered++; if (questionsAnswered >= totalQuestions) { forceEndGame(); } else { nextTurn(); } }\n' +
                 ' function nextTurn() { document.getElementById("team-card-" + currentTeamIndex).classList.remove("active"); currentTeamIndex = (currentTeamIndex + 1) % gameConfig.teams; document.getElementById("team-card-" + currentTeamIndex).classList.add("active"); }\n' +
                 ' function forceEndGame() { ensureAudioReady(); stopTimer(); playWinSound(); document.getElementById("game-screen").style.display = "none"; document.getElementById("question-modal").style.display = "none"; document.getElementById("start-screen").style.display = "none"; document.getElementById("final-screen").style.display = "block"; launchFireworks(gameConfig.fireworkMode, gameConfig.fireworkColor); let results = []; for (let i = 0; i < gameConfig.teams; i++) { results.push({ id: i, name: teamName(i), score: scores[i], avatar: (!gameConfig.avatars[i].startsWith("http") && !gameConfig.avatars[i].startsWith("data:") ? "<div style=\\"display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:1.5rem;\\">" + gameConfig.avatars[i] + "</div>" : "<img src=\\"" + gameConfig.avatars[i] + "\\">") }); } results.sort((a, b) => b.score - a.score); const titleEl = document.getElementById("f-title-text"); const subEl = document.getElementById("f-sub-text"); if (results[0].score === 0) { titleEl.innerText = t("gameOver"); subEl.innerText = t("noPoints"); } else { titleEl.innerText = gameConfig.ui.finTitle.replace("{team}", results[0].name); subEl.innerText = gameConfig.ui.finSub; } const lbContainer = document.getElementById("leaderboard"); lbContainer.innerHTML = ""; results.forEach((team, index) => { lbContainer.innerHTML += "<div class=\\"leaderboard-row\\"><div>#" + (index + 1) + "</div><div style=\\"display:flex; align-items:center; gap:10px;\\"><div style=\\"width:30px; height:30px; border-radius:50%; overflow:hidden; background:#222;\\">" + team.avatar + "</div> " + team.name + "</div><div style=\\"color:inherit; font-weight:bold;\\">" + team.score + "</div></div>"; }); }\n' +
                 ' renderTeamNameInputs();\n' +
-                ' document.addEventListener("visibilitychange", function() { if (document.hidden) { const audioEl = document.getElementById("active-audio-elem"); if (audioEl) audioEl.pause(); } });\n' +
-                ' if ("IntersectionObserver" in window) { let observer = new IntersectionObserver((entries) => { entries.forEach(entry => { if (!entry.isIntersecting) { const audioEl = document.getElementById("active-audio-elem"); if (audioEl) audioEl.pause(); } }); }); observer.observe(document.body); }\n' +
                 ' window.addEventListener("pageshow",function(){const answerInput=getActiveAnswerInput();if(answerInput&&!answerInput.dataset.answerRevealed){answerInput.value="";answerInput.defaultValue="";}});\n' +
                 ' document.addEventListener("contextmenu", function(e) { e.preventDefault(); return false; });\n' +
                 ' document.addEventListener("keydown", function(e) { if(e.key === "F12" || (e.ctrlKey && e.shiftKey && (e.key === "I" || e.key === "J")) || (e.ctrlKey && e.key === "u")) { e.preventDefault(); return false; } });\n' +
                 '</scr' + 'ipt>\n</body>\n</html>';
 
-            const uniqueId = 'game-box-' + Date.now();
-            const safeHtmlLiteral = JSON.stringify(fullHTML).replace(/<\/script/gi,'<\\/script');
-            const iframeDirectCode = '<div id="' + uniqueId + '" style="width:100%; height:100%; overflow:hidden;"></div>\n' +
-                '<scr' + 'ipt>\n' +
-                '  (function(){\n' +
-                '    var ifr = document.createElement("iframe");\n' +
-                '    ifr.style.border = "0"; ifr.style.width = "100%"; ifr.style.height = "100%"; ifr.style.background = "transparent";\n' +
-                '    ifr.setAttribute("allowtransparency","true"); ifr.allow = "autoplay; fullscreen";\n' +
-                '    ifr.srcdoc = ' + safeHtmlLiteral + ';\n' +
-                '    document.getElementById("' + uniqueId + '").appendChild(ifr);\n' +
-                '  })();\n' +
-                '</scr' + 'ipt>';
+            const playerPayload = await encodeJeopardyPlayerHtml(fullHTML);
+            const iframeDirectCode = buildHostedJeopardyIframeCode(playerPayload);
 
             lastGeneratedFullHTML = fullHTML;
             lastGeneratedIframeCode = iframeDirectCode;
