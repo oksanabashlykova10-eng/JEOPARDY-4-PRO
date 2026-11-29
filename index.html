@@ -179,6 +179,16 @@
         .question-important-note{margin:0 0 16px;padding:14px 16px;border:1px solid #ff36d4;border-left:5px solid #ff36d4;border-radius:12px;background:linear-gradient(135deg,rgba(255,54,212,.09),rgba(12,7,28,.9));box-shadow:0 0 16px rgba(255,54,212,.24),inset 0 0 18px rgba(255,54,212,.04);color:#f8eefe;line-height:1.5;font-size:.9rem}
         .question-important-note .important-title{display:flex;align-items:center;gap:8px;margin-bottom:6px;color:#ff73df;font:900 .92rem 'Orbitron',sans-serif;letter-spacing:.03em;text-shadow:0 0 10px rgba(255,54,212,.68)}
         .question-important-note b{color:#fff}
+        .question-entry-mode-panel{margin:0 0 16px;padding:13px 14px;border:1px solid rgba(255,54,212,.55);border-radius:12px;background:linear-gradient(135deg,rgba(255,54,212,.08),rgba(8,8,20,.96));box-shadow:0 0 15px rgba(255,54,212,.12)}
+        .question-entry-mode-title{color:#ff73df;font:900 .9rem 'Orbitron',sans-serif;text-shadow:0 0 9px rgba(255,54,212,.6);margin-bottom:9px}
+        .question-entry-mode-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .question-entry-mode-option{display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid #35354b;border-radius:9px;background:#0b0b14;cursor:pointer;transition:.18s ease}
+        .question-entry-mode-option:hover{border-color:#ff36d4;box-shadow:0 0 10px rgba(255,54,212,.22)}
+        .question-entry-mode-option.active{border-color:#ff36d4;background:rgba(255,54,212,.10);box-shadow:0 0 12px rgba(255,54,212,.25)}
+        .question-entry-mode-option input{margin-top:2px;accent-color:#ff36d4;flex:0 0 auto}
+        .question-entry-mode-option b{display:block;color:#fff;font-size:.82rem;margin-bottom:3px}
+        .question-entry-mode-option small{display:block;color:#aeb3c9;font-size:.7rem;line-height:1.35}
+        .question-group-accent{border-left:4px solid var(--group-accent,#ff36d4)!important}
         .smart-hint code { background:#fff; padding:2px 5px; border-radius:3px; font-weight:bold;}
 
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -1037,6 +1047,7 @@
                         <div class="important-title"><span>❗</span><span id="question-special-note-title">ВАЖНО</span></div>
                         <div id="question-special-note-text">После создания карточек откройте нужный вопрос через «Редактировать»: там можно назначить ему тип ячейки «Кот в мешке» или «Аукцион». Стоимость вопроса определяется его позицией в строке: перемещайте карточку ↑/↓ или изменяйте стоимость строк во вкладке «Поле».</div>
                     </div>
+                    <div id="question-entry-mode-panel" class="question-entry-mode-panel"></div>
                     <h3>Редактор вопросов</h3>
                     <div class="smart-hint">
                         <b>Форматы вопросов:</b><br>
@@ -1517,7 +1528,7 @@
         let isTestMode = false;
         
         let gameConfig = {
-            projectVersion: 28, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
+            projectVersion: 29, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
             cols: 5, rows: 5,
             titleX: 0, titleY: -220, titleScaleX: 0.7, titleScaleY: 0.7, 
             teamX: 0, teamY: 100, teamScaleX: 0.75, teamScaleY: 0.75, 
@@ -1554,7 +1565,7 @@
                 winUrl: '' 
             },
 
-            questions: [], bulkMode: [false, false, false, false, false], bulkText: ['', '', '', '', ''],
+            questions: [], questionEntryMode: 'category', bulkMode: [false, false, false, false, false], bulkText: ['', '', '', '', ''], categoryBulkMode: [false, false, false, false, false], categoryBulkText: ['', '', '', '', ''],
             style: {
                 startFont: "'Orbitron', sans-serif", startColor: "#ffffff", startTitleSize: "3rem", teamPanelFont: "'Orbitron', sans-serif", teamLabelSize: "1.2rem", teamLabelColor: "#ffffff", teamOptionSize: "1.1rem", teamOptionColor: "#ffffff", startButtonSize: "1.1rem", startButtonColor: "#ffffff", finTitleFont: "'Orbitron', sans-serif", finTitleColor: "#ffd700", finSubFont: "'Exo 2', sans-serif", finSubColor: "#ffffff", resultsFont: "'Exo 2', sans-serif", resultsSize: "1.2rem", resultsColor: "#ffffff",
                 fontMain: "'Exo 2', sans-serif", fontTitle: "'Orbitron', sans-serif", textColor: "#ffffff", titleColor: "#ffffff", baseFontSize: "1.2rem", titleFontScale: "1",
@@ -1662,7 +1673,7 @@
                     ['1. ВЫБЕРИТЕ ОФОРМЛЕНИЕ','Начните с вкладки «Пресеты»: выберите готовую тему или готовое оформление. Затем при желании измените цвета, шрифты и элементы вручную.'],
                     ['2. НАСТРОЙТЕ НАЧАЛЬНЫЙ ЭКРАН','Задайте название игры, фон и панель выбора команд. Название и панель можно перемещать и изменять по размеру прямо на предпросмотре.'],
                     ['3. СОЗДАЙТЕ ИГРОВОЕ ПОЛЕ','Выберите количество категорий и вопросов, задайте стоимость строк, названия категорий, цвета и режим таймера.'],
-                    ['4. ДОБАВЬТЕ ВОПРОСЫ','Используйте форматы [CHOICE], [TRUEFALSE], [INPUT], [ORDER] и [OPEN]. Для CHOICE и TRUEFALSE можно добавить в самом конце пояснение в круглых скобках: тогда после ответа появится плашка с правильным ответом и пояснением; без скобок плашки не будет. После создания карточки откройте «Редактировать»: там можно назначить вопрос «Котом в мешке» или «Аукционом». Стоимость зависит от строки; перемещайте карточку ↑/↓ или задайте стоимость строк во вкладке «Поле».'],
+                    ['4. ДОБАВЬТЕ ВОПРОСЫ','Выберите способ ввода: «По категориям» или «По стоимости». Используйте форматы [CHOICE], [TRUEFALSE], [INPUT], [ORDER] и [OPEN]. Для CHOICE и TRUEFALSE можно добавить в самом конце пояснение в круглых скобках: тогда после ответа появится плашка с правильным ответом и пояснением; без скобок плашки не будет. После создания карточки откройте «Редактировать»: там можно назначить вопрос «Котом в мешке» или «Аукционом». Стоимость зависит от строки; перемещайте карточку ↑/↓ или задайте стоимость строк во вкладке «Поле».'],
                     ['5. ДОБАВЬТЕ МЕДИА','Для фонов достаточно 1600×900. Для картинки вопроса рекомендуется длинная сторона до 1200 px; для небольших элементов — до 700 px. Загружаемые изображения редактор оптимизирует автоматически.'],
                     ['6. ПРОВЕРЬТЕ ОФОРМЛЕНИЕ ВОПРОСА','Настройте размер и цвет вопроса, строки «Категория — баллы», ответов и подложек. Проверьте длинные задания в предпросмотре.'],
                     ['7. НАСТРОЙТЕ ФИНАЛ','Проверьте надписи победителя, таблицу результатов, кубок и фон финального экрана. Все крупные элементы можно расположить мышкой.'],
@@ -1711,7 +1722,7 @@ CATEGORY: [название]
                 rulesTitle:'📖 JEOPARDY · GAME RULES', rulesIntro:'A short teacher guide. The exact number of teams, timer, penalties and special questions depend on your project settings.',
                 rules:[['1. START','Choose 2–4 teams. Add team names if needed. Teams take turns choosing a category and point value.'],['2. ANSWERS & POINTS','The team answers the selected question. A correct answer earns the question value. Hard mode may subtract points for mistakes.'],['3. QUESTION TYPES','CHOICE — select an answer; TRUE/FALSE — choose True or False; INPUT — type a short answer; ORDER — rebuild a sentence; OPEN — teacher-reviewed open response.'],['4. CAT IN THE BAG','The current team must pass the question to another team, selected on screen.'],['5. AUCTION','In the Jeopardy Auction, choose a team and a bid. The question affects the score according to that bid.'],['6. TEACHER REVIEW','For speaking and creative tasks, the teacher can mark the response correct or incorrect. OPEN uses teacher review automatically.'],['7. FINAL','After the questions, the game shows the results and winner. The teacher can also finish the game early.']],
                 createTitle:'💡 HOW TO CREATE A GAME', createIntro:'Recommended workflow: design the board first, add questions and media, then test and save the project.',
-                create:[['1. CHOOSE A DESIGN','Start with Presets: select a ready theme or visual design, then customize colors and fonts if needed.'],['2. START SCREEN','Set the game title, background and team-selection panel. Move and resize the title and panel directly in the preview.'],['3. BUILD THE BOARD','Choose the number of categories and questions, point values, category names, colors and timer mode.'],['4. ADD QUESTIONS','Use [CHOICE], [TRUEFALSE], [INPUT], [ORDER] and [OPEN]. For CHOICE and TRUEFALSE, optional final parentheses add an explanation; after any answer the game shows a Correct answer plaque plus that explanation. Without parentheses the plaque stays hidden. After a card is created, open Edit to assign Cat in the Bag or Auction. The value depends on the row: move the card ↑/↓ or set row values in the Board tab.'],['5. ADD MEDIA','1600×900 is enough for backgrounds. Use up to 1200 px on the long side for question images and up to 700 px for small assets. Uploaded images are optimized automatically.'],['6. STYLE THE QUESTION WINDOW','Adjust question text, Category — Points, answers and backgrounds. Preview long tasks before publishing.'],['7. FINAL SCREEN','Check winner text, results, trophy and final background. Large objects can be positioned with the mouse.'],['8. TEST','Run the game test and check every question type, special event, teacher review and final screen. Then run Project Check.'],['9. SAVE','Download the project periodically as a backup. When ready, prepare the game in Export.']],
+                create:[['1. CHOOSE A DESIGN','Start with Presets: select a ready theme or visual design, then customize colors and fonts if needed.'],['2. START SCREEN','Set the game title, background and team-selection panel. Move and resize the title and panel directly in the preview.'],['3. BUILD THE BOARD','Choose the number of categories and questions, point values, category names, colors and timer mode.'],['4. ADD QUESTIONS','Choose how to enter questions: By category or By value. Use [CHOICE], [TRUEFALSE], [INPUT], [ORDER] and [OPEN]. For CHOICE and TRUEFALSE, optional final parentheses add an explanation; after any answer the game shows a Correct answer plaque plus that explanation. Without parentheses the plaque stays hidden. After a card is created, open Edit to assign Cat in the Bag or Auction. The value depends on the row: move the card ↑/↓ or set row values in the Board tab.'],['5. ADD MEDIA','1600×900 is enough for backgrounds. Use up to 1200 px on the long side for question images and up to 700 px for small assets. Uploaded images are optimized automatically.'],['6. STYLE THE QUESTION WINDOW','Adjust question text, Category — Points, answers and backgrounds. Preview long tasks before publishing.'],['7. FINAL SCREEN','Check winner text, results, trophy and final background. Large objects can be positioned with the mouse.'],['8. TEST','Run the game test and check every question type, special event, teacher review and final screen. Then run Project Check.'],['9. SAVE','Download the project periodically as a backup. When ready, prepare the game in Export.']],
                 promptTitle:'🤖 AI PROMPT FOR QUESTION CREATION', promptHelp:'Fill in the bracketed fields, copy the prompt and send it to an AI. Paste the returned lines into the question editor.', copyPrompt:'📋 Copy prompt',
                 prompt:`Create questions for a Jeopardy game.
 Subject: [enter]
@@ -2585,7 +2596,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 style:{...DEFAULT_CONFIG.style,...(incoming.style||{})},
                 sounds:{...DEFAULT_CONFIG.sounds,...(incoming.sounds||{})}
             };
-            merged.projectVersion = 27;
+            merged.projectVersion = 29;
             if (!merged.themePreset) merged.themePreset = '';
             if (!merged.visualBundle) merged.visualBundle = '';
             if (!['image','solid','transparent'].includes(merged.startBgMode)) merged.startBgMode = 'image';
@@ -2632,8 +2643,15 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             merged.questions = Array.from({length:5}, (_,c)=>Array.from({length:5},(_,r)=>({
                 ...baseQuestions[c][r], ...(((incoming.questions||[])[c]||[])[r]||{}), explanation: ((((incoming.questions||[])[c]||[])[r]||{}).explanation || '')
             })));
+            merged.questionEntryMode = ['category','value'].includes(merged.questionEntryMode) ? merged.questionEntryMode : 'category';
             merged.bulkMode = Array.isArray(merged.bulkMode) ? merged.bulkMode.slice(0,5) : [false,false,false,false,false];
             merged.bulkText = Array.isArray(merged.bulkText) ? merged.bulkText.slice(0,5) : ['','','','',''];
+            merged.categoryBulkMode = Array.isArray(merged.categoryBulkMode) ? merged.categoryBulkMode.slice(0,5) : [false,false,false,false,false];
+            merged.categoryBulkText = Array.isArray(merged.categoryBulkText) ? merged.categoryBulkText.slice(0,5) : ['','','','',''];
+            while(merged.bulkMode.length<5) merged.bulkMode.push(false);
+            while(merged.bulkText.length<5) merged.bulkText.push('');
+            while(merged.categoryBulkMode.length<5) merged.categoryBulkMode.push(false);
+            while(merged.categoryBulkText.length<5) merged.categoryBulkText.push('');
             return merged;
         }
 
@@ -3374,62 +3392,127 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 <button type="button" style="margin-top:7px" onclick="removeQuestionMedia(${c},${r})">✕ ${l.remove||ft().remove}</button>
             </div>`;
         }
+        function questionEntryModeI18n(){
+            const lang=gameConfig.lang||'ru';
+            const all={
+                ru:{title:'Как вводить вопросы?',category:'По категориям',value:'По стоимости',categoryHelp:'Заполняйте один столбец целиком: первая строка = 100, затем 200, 300…',valueHelp:'Заполняйте одну стоимость: строки распределяются слева направо по категориям.',categoryBlock:'Категория',categoryBulk:'⚡ Вбить вопросы этой категории списком',valueBulk:'⚡ Вбить вопросы этой стоимости списком'},
+                en:{title:'How do you want to enter questions?',category:'By category',value:'By value',categoryHelp:'Fill one full column: first line = 100, then 200, 300…',valueHelp:'Fill one value row: lines are assigned to categories from left to right.',categoryBlock:'Category',categoryBulk:'⚡ Enter this category as a list',valueBulk:'⚡ Enter this value as a list'},
+                de:{title:'Wie möchten Sie Fragen eingeben?',category:'Nach Kategorien',value:'Nach Punktwert',categoryHelp:'Eine Spalte komplett füllen: erste Zeile = 100, dann 200, 300…',valueHelp:'Eine Punktzeile füllen: Zeilen werden Kategorien von links nach rechts zugeordnet.',categoryBlock:'Kategorie',categoryBulk:'⚡ Diese Kategorie als Liste eingeben',valueBulk:'⚡ Diesen Punktwert als Liste eingeben'},
+                es:{title:'¿Cómo quieres introducir las preguntas?',category:'Por categorías',value:'Por puntuación',categoryHelp:'Completa una columna: primera línea = 100, después 200, 300…',valueHelp:'Completa una puntuación: las líneas se asignan a las categorías de izquierda a derecha.',categoryBlock:'Categoría',categoryBulk:'⚡ Introducir esta categoría como lista',valueBulk:'⚡ Introducir esta puntuación como lista'},
+                kk:{title:'Сұрақтарды қалай енгізу керек?',category:'Санаттар бойынша',value:'Ұпай бойынша',categoryHelp:'Бір бағанды толық толтырыңыз: бірінші жол = 100, кейін 200, 300…',valueHelp:'Бір ұпай жолын толтырыңыз: жолдар санаттарға солдан оңға қарай бөлінеді.',categoryBlock:'Санат',categoryBulk:'⚡ Осы санаттың сұрақтарын тізіммен енгізу',valueBulk:'⚡ Осы ұпайдың сұрақтарын тізіммен енгізу'},
+                zh:{title:'如何输入题目？',category:'按类别',value:'按分值',categoryHelp:'一次填写一整列：第 1 行 = 100，然后 200、300……',valueHelp:'一次填写一个分值：各行从左到右分配到类别。',categoryBlock:'类别',categoryBulk:'⚡ 用列表输入此类别题目',valueBulk:'⚡ 用列表输入此分值题目'},
+                ko:{title:'문제를 어떻게 입력할까요?',category:'카테고리별',value:'점수별',categoryHelp:'한 열을 채웁니다: 첫 줄 = 100, 다음 200, 300…',valueHelp:'한 점수 행을 채웁니다: 줄이 왼쪽부터 카테고리에 배정됩니다.',categoryBlock:'카테고리',categoryBulk:'⚡ 이 카테고리를 목록으로 입력',valueBulk:'⚡ 이 점수를 목록으로 입력'}
+            };
+            return all[lang]||all.en;
+        }
+        function normalizeQuestionBulkState(){
+            if(!['category','value'].includes(gameConfig.questionEntryMode))gameConfig.questionEntryMode='category';
+            if(!Array.isArray(gameConfig.bulkMode))gameConfig.bulkMode=[];
+            if(!Array.isArray(gameConfig.bulkText))gameConfig.bulkText=[];
+            if(!Array.isArray(gameConfig.categoryBulkMode))gameConfig.categoryBulkMode=[];
+            if(!Array.isArray(gameConfig.categoryBulkText))gameConfig.categoryBulkText=[];
+            while(gameConfig.bulkMode.length<5)gameConfig.bulkMode.push(false);
+            while(gameConfig.bulkText.length<5)gameConfig.bulkText.push('');
+            while(gameConfig.categoryBulkMode.length<5)gameConfig.categoryBulkMode.push(false);
+            while(gameConfig.categoryBulkText.length<5)gameConfig.categoryBulkText.push('');
+        }
+        function renderQuestionEntryModePanel(){
+            const box=document.getElementById('question-entry-mode-panel'); if(!box)return;
+            normalizeQuestionBulkState(); const x=questionEntryModeI18n(), mode=gameConfig.questionEntryMode;
+            box.innerHTML=`<div class="question-entry-mode-title">↔ ${x.title}</div>
+                <div class="question-entry-mode-options">
+                    <label class="question-entry-mode-option ${mode==='category'?'active':''}">
+                        <input type="radio" name="question-entry-mode" value="category" ${mode==='category'?'checked':''} onchange="setQuestionEntryMode('category')">
+                        <span><b>${x.category}</b><small>${x.categoryHelp}</small></span>
+                    </label>
+                    <label class="question-entry-mode-option ${mode==='value'?'active':''}">
+                        <input type="radio" name="question-entry-mode" value="value" ${mode==='value'?'checked':''} onchange="setQuestionEntryMode('value')">
+                        <span><b>${x.value}</b><small>${x.valueHelp}</small></span>
+                    </label>
+                </div>`;
+        }
+        function setQuestionEntryMode(mode){
+            if(!['category','value'].includes(mode))return;
+            gameConfig.questionEntryMode=mode;
+            renderQuestionsForms();
+            saveToLocalStorage(true); scheduleHistoryCapture();
+        }
+        function buildQuestionCard(c,r,f,l){
+            const q=gameConfig.questions[c][r];
+            const key=`${c}-${r}`; const expanded=questionEditorState.has(key);
+            const wrap=document.createElement('div'); wrap.className='question-compact-card'; wrap.id=`question-card-${c}-${r}`; wrap.style.setProperty('--q-accent',gameConfig.colColors[c]);
+            const answer=questionAnswerSummary(q); const qText=questionDisplayText(q);
+            const special=q.cellType==='cat'?`<span class="question-special-badge">🐱 ${l.specialCat}</span>`:q.cellType==='auction'?`<span class="question-special-badge">🔨 ${l.specialAuction}</span>`:'';
+            const mediaChip=q.hasMedia?`<span class="question-media-chip">${q.mediaType==='audio'?'🔊 '+l.mediaAudio:'🖼 '+l.mediaImage}</span>`:'';
+            const editPanel=expanded?`<div class="question-edit-panel">
+                <label>${escapeHtml(gameConfig.categories[c])} · ${gameConfig.points[r]}</label>
+                <select class="ed-sel" onchange="gameConfig.questions[${c}][${r}].cellType=this.value;renderQuestionsForms();" style="margin-bottom:7px">
+                    <option value="normal" ${q.cellType==='normal'?'selected':''}>${f.normal}</option>
+                    <option value="cat" ${q.cellType==='cat'?'selected':''}>${f.cat}</option>
+                    <option value="auction" ${q.cellType==='auction'?'selected':''}>${f.auction}</option>
+                </select>
+                <textarea id="question-text-${c}-${r}" oninput="handleSmartInput(${c},${r},this.value);updateQuestionCardSummary(${c},${r})">${escapeHtml(q.rawText||'')}</textarea>
+                ${renderQuestionMediaEditor(c,r,q)}
+            </div>`:'';
+            wrap.innerHTML=`
+                <div class="question-compact-head">
+                    <span class="question-number">${l.question} ${r+1} · ${gameConfig.points[r]}</span>${special}
+                    <span class="question-type-badge">${questionTypeLabel(q)}</span>
+                </div>
+                <div class="cat-q-title" style="color:${gameConfig.colColors[c]};margin-bottom:6px">${escapeHtml(gameConfig.categories[c])}</div>
+                <div class="question-summary-text" id="question-summary-text-${c}-${r}">${escapeHtml(qText||l.empty)}</div>
+                <div class="question-summary-answer ${answer.cls}" id="question-summary-answer-${c}-${r}">${escapeHtml(answer.text)}</div>
+                ${mediaChip}
+                <div class="question-action-grid">
+                    <button type="button" class="q-preview" onclick="previewQuestion(${c},${r})">${f.preview}</button>
+                    <button type="button" class="q-edit" onclick="toggleQuestionEditor(${c},${r})">${expanded?l.closeEdit:l.edit}</button>
+                    <button type="button" class="q-move" onclick="moveQuestion(${c},${r},-1)" ${r===0?'disabled':''}>${l.up}</button>
+                    <button type="button" class="q-move" onclick="moveQuestion(${c},${r},1)" ${r===gameConfig.rows-1?'disabled':''}>${l.down}</button>
+                    <button type="button" class="q-media" onclick="chooseQuestionImageFile(${c},${r})">${l.imageFile}</button>
+                    <button type="button" class="q-media" onclick="openQuestionMediaEditor(${c},${r},'image')">${l.imageUrl}</button>
+                    <button type="button" class="q-audio" onclick="openQuestionMediaEditor(${c},${r},'audio')">${l.audio}</button>
+                    <button type="button" class="q-delete" onclick="deleteQuestionCard(${c},${r})">${l.delete}</button>
+                </div>
+                <input class="question-hidden-file" id="q-direct-image-${c}-${r}" type="file" accept="image/*" onchange="handleDirectQuestionFile(this,${c},${r},'image')">
+                ${editPanel}`;
+            return wrap;
+        }
         function renderQuestionsForms() {
             const container=document.getElementById('questions-editor-container'); if(!container)return;
-            container.innerHTML=''; const f=ft(), l=qct();
-            for(let r=0;r<gameConfig.rows;r++){
-                const block=document.createElement('div'); block.className='question-block'; const isBulk=gameConfig.bulkMode[r];
-                let html=`<div class="question-header"><span>${f.questionFor} ${gameConfig.points[r]} ${f.points}</span></div><label class="radio-group"><input type="checkbox" ${isBulk?'checked':''} onchange="toggleBulkMode(${r},this.checked)"> ${f.bulk}</label>`;
-                if(isBulk){
-                    const parsedCount = getBulkLines(gameConfig.bulkText[r]||'').length;
-                    html+=`<textarea rows="6" oninput="handleBulkInput(${r},this.value);updateBulkParseStatus(${r})">${escapeHtml(gameConfig.bulkText[r]||'')}</textarea>
-                        <div id="bulk-status-${r}" class="mini-note" style="margin:7px 0 10px;color:#ff9bea">${bulkStatusText(parsedCount)}</div>
-                        <button type="button" onclick="createCardsFromBulk(${r})" style="width:100%;min-height:42px;font-weight:900">✓ ${bulkCreateLabel()}</button>`;
-                    block.innerHTML=html;
-                } else {
-                    block.innerHTML=html;
-                    for(let c=0;c<gameConfig.cols;c++){
-                        const q=gameConfig.questions[c][r];
-                        const key=`${c}-${r}`; const expanded=questionEditorState.has(key);
-                        const wrap=document.createElement('div'); wrap.className='question-compact-card'; wrap.id=`question-card-${c}-${r}`; wrap.style.setProperty('--q-accent',gameConfig.colColors[c]);
-                        const answer=questionAnswerSummary(q); const qText=questionDisplayText(q);
-                        const special=q.cellType==='cat'?`<span class="question-special-badge">🐱 ${l.specialCat}</span>`:q.cellType==='auction'?`<span class="question-special-badge">🔨 ${l.specialAuction}</span>`:'';
-                        const mediaChip=q.hasMedia?`<span class="question-media-chip">${q.mediaType==='audio'?'🔊 '+l.mediaAudio:'🖼 '+l.mediaImage}</span>`:'';
-                        const editPanel=expanded?`<div class="question-edit-panel">
-                            <label>${gameConfig.categories[c]} · ${gameConfig.points[r]}</label>
-                            <select class="ed-sel" onchange="gameConfig.questions[${c}][${r}].cellType=this.value;renderQuestionsForms();" style="margin-bottom:7px">
-                                <option value="normal" ${q.cellType==='normal'?'selected':''}>${f.normal}</option>
-                                <option value="cat" ${q.cellType==='cat'?'selected':''}>${f.cat}</option>
-                                <option value="auction" ${q.cellType==='auction'?'selected':''}>${f.auction}</option>
-                            </select>
-                            <textarea id="question-text-${c}-${r}" oninput="handleSmartInput(${c},${r},this.value);updateQuestionCardSummary(${c},${r})">${escapeHtml(q.rawText||'')}</textarea>
-                            ${renderQuestionMediaEditor(c,r,q)}
-                        </div>`:'';
-                        wrap.innerHTML=`
-                            <div class="question-compact-head">
-                                <span class="question-number">${l.question} ${r+1} · ${gameConfig.points[r]}</span>${special}
-                                <span class="question-type-badge">${questionTypeLabel(q)}</span>
-                            </div>
-                            <div class="cat-q-title" style="color:${gameConfig.colColors[c]};margin-bottom:6px">${escapeHtml(gameConfig.categories[c])}</div>
-                            <div class="question-summary-text" id="question-summary-text-${c}-${r}">${escapeHtml(qText||l.empty)}</div>
-                            <div class="question-summary-answer ${answer.cls}" id="question-summary-answer-${c}-${r}">${escapeHtml(answer.text)}</div>
-                            ${mediaChip}
-                            <div class="question-action-grid">
-                                <button type="button" class="q-preview" onclick="previewQuestion(${c},${r})">${f.preview}</button>
-                                <button type="button" class="q-edit" onclick="toggleQuestionEditor(${c},${r})">${expanded?l.closeEdit:l.edit}</button>
-                                <button type="button" class="q-move" onclick="moveQuestion(${c},${r},-1)" ${r===0?'disabled':''}>${l.up}</button>
-                                <button type="button" class="q-move" onclick="moveQuestion(${c},${r},1)" ${r===gameConfig.rows-1?'disabled':''}>${l.down}</button>
-                                <button type="button" class="q-media" onclick="chooseQuestionImageFile(${c},${r})">${l.imageFile}</button>
-                                <button type="button" class="q-media" onclick="openQuestionMediaEditor(${c},${r},'image')">${l.imageUrl}</button>
-                                <button type="button" class="q-audio" onclick="openQuestionMediaEditor(${c},${r},'audio')">${l.audio}</button>
-                                <button type="button" class="q-delete" onclick="deleteQuestionCard(${c},${r})">${l.delete}</button>
-                            </div>
-                            <input class="question-hidden-file" id="q-direct-image-${c}-${r}" type="file" accept="image/*" onchange="handleDirectQuestionFile(this,${c},${r},'image')">
-                            ${editPanel}`;
-                        block.appendChild(wrap);
+            normalizeQuestionBulkState(); renderQuestionEntryModePanel();
+            container.innerHTML=''; const f=ft(), l=qct(), x=questionEntryModeI18n();
+            if(gameConfig.questionEntryMode==='value'){
+                for(let r=0;r<gameConfig.rows;r++){
+                    const block=document.createElement('div'); block.className='question-block'; const isBulk=!!gameConfig.bulkMode[r];
+                    let html=`<div class="question-header"><span>${f.questionFor} ${gameConfig.points[r]} ${f.points}</span></div><label class="radio-group"><input type="checkbox" ${isBulk?'checked':''} onchange="toggleBulkMode(${r},this.checked)"> ${x.valueBulk}</label>`;
+                    if(isBulk){
+                        const parsedCount=getBulkLines(gameConfig.bulkText[r]||'').length;
+                        html+=`<textarea rows="6" oninput="handleBulkInput(${r},this.value);updateBulkParseStatus(${r})">${escapeHtml(gameConfig.bulkText[r]||'')}</textarea>
+                            <div id="bulk-status-${r}" class="mini-note" style="margin:7px 0 10px;color:#ff9bea">${bulkStatusText(parsedCount,'value')}</div>
+                            <button type="button" onclick="createCardsFromBulk(${r})" style="width:100%;min-height:42px;font-weight:900">✓ ${bulkCreateLabel()}</button>`;
+                        block.innerHTML=html;
+                    }else{
+                        block.innerHTML=html;
+                        for(let c=0;c<gameConfig.cols;c++)block.appendChild(buildQuestionCard(c,r,f,l));
                     }
+                    container.appendChild(block);
                 }
-                container.appendChild(block);
+            }else{
+                for(let c=0;c<gameConfig.cols;c++){
+                    const block=document.createElement('div'); block.className='question-block question-group-accent'; block.style.setProperty('--group-accent',gameConfig.colColors[c]); const isBulk=!!gameConfig.categoryBulkMode[c];
+                    let html=`<div class="question-header"><span style="color:${gameConfig.colColors[c]}">${x.categoryBlock}: ${escapeHtml(gameConfig.categories[c])}</span></div><label class="radio-group"><input type="checkbox" ${isBulk?'checked':''} onchange="toggleCategoryBulkMode(${c},this.checked)"> ${x.categoryBulk}</label>`;
+                    if(isBulk){
+                        const parsedCount=getBulkLines(gameConfig.categoryBulkText[c]||'').length;
+                        html+=`<textarea rows="8" oninput="handleCategoryBulkInput(${c},this.value);updateCategoryBulkParseStatus(${c})">${escapeHtml(gameConfig.categoryBulkText[c]||'')}</textarea>
+                            <div id="cat-bulk-status-${c}" class="mini-note" style="margin:7px 0 10px;color:#ff9bea">${bulkStatusText(parsedCount,'category')}</div>
+                            <button type="button" onclick="createCardsFromCategoryBulk(${c})" style="width:100%;min-height:42px;font-weight:900">✓ ${bulkCreateLabel()}</button>`;
+                        block.innerHTML=html;
+                    }else{
+                        block.innerHTML=html;
+                        for(let r=0;r<gameConfig.rows;r++)block.appendChild(buildQuestionCard(c,r,f,l));
+                    }
+                    container.appendChild(block);
+                }
             }
         }
         function updateQuestionCardSummary(c,r){
@@ -3444,18 +3527,32 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         async function handleQFileAndRefresh(inp,c,r){await handleQFile(inp,c,r);renderQuestionsForms();}
         function updateQuestionMediaType(c,r,type){const q=gameConfig.questions[c][r];q.hasMedia=true;q.mediaType=type;q.mediaUrl='';renderQuestionsForms();}
         function removeQuestionMedia(c,r){const q=gameConfig.questions[c][r];q.hasMedia=false;q.mediaType='image';q.mediaUrl='';renderQuestionsForms();}
-        function makeBlankQuestion(r){return{cellType:'normal',rawText:'',type:'unscramble',text:`Task for ${gameConfig.points[r]} points...`,hasMedia:false,mediaType:'image',mediaUrl:'',options:[],correctAnswer:''};}
+        function makeBlankQuestion(r){return{cellType:'normal',rawText:'',type:'unscramble',text:`Task for ${gameConfig.points[r]} points...`,hasMedia:false,mediaType:'image',mediaUrl:'',options:[],correctAnswer:'',explanation:''};}
         async function deleteQuestionCard(c,r){const l=qct();const ok=await showEditorConfirm({title:l.deleteTitle,message:l.deleteMessage,type:'danger',icon:'✕'});if(!ok)return;gameConfig.questions[c][r]=makeBlankQuestion(r);questionEditorState.delete(`${c}-${r}`);renderQuestionsForms();buildBoard();saveToLocalStorage(true);scheduleHistoryCapture();}
         function moveQuestion(c,r,delta){const nr=r+delta;if(nr<0||nr>=gameConfig.rows)return;const temp=gameConfig.questions[c][r];gameConfig.questions[c][r]=gameConfig.questions[c][nr];gameConfig.questions[c][nr]=temp;questionEditorState.delete(`${c}-${r}`);questionEditorState.delete(`${c}-${nr}`);renderQuestionsForms();buildBoard();saveToLocalStorage(true);scheduleHistoryCapture();setTimeout(()=>document.getElementById(`question-card-${c}-${nr}`)?.scrollIntoView({behavior:'smooth',block:'center'}),40);}
         function escapeHtml(value){return String(value??'').replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));}
         function escapeAttr(value){return escapeHtml(value).replace(/"/g,'&quot;');}
-        
         function bulkCreateLabel(){
-            const lang=gameConfig.language||'ru';
+            const lang=gameConfig.lang||'ru';
             return ({ru:'СОЗДАТЬ КАРТОЧКИ ИЗ СПИСКА',en:'CREATE CARDS FROM LIST',de:'KARTEN AUS LISTE ERSTELLEN',es:'CREAR TARJETAS DESDE LA LISTA',kk:'ТІЗІМНЕН КАРТОЧКАЛАР ЖАСАУ',zh:'从列表创建题目卡',ko:'목록에서 문제 카드 만들기'})[lang]||'CREATE CARDS FROM LIST';
         }
-        function bulkStatusText(count){
-            const lang=gameConfig.language||'ru', need=gameConfig.cols;
+        function bulkStatusText(count,mode='value'){
+            const lang=gameConfig.lang||'ru';
+            if(mode==='category'){
+                const need=gameConfig.rows;
+                const pointSeq=gameConfig.points.slice(0,gameConfig.rows).join(' → ');
+                const dict={
+                    ru:`Распознано вопросов: ${count} из ${need}. Пустые строки игнорируются. Вопросы идут сверху вниз по стоимости: ${pointSeq}.`,
+                    en:`Questions recognized: ${count} of ${need}. Blank lines are ignored. Questions go from top to bottom by value: ${pointSeq}.`,
+                    de:`Erkannte Fragen: ${count} von ${need}. Leerzeilen werden ignoriert. Fragen folgen von oben nach unten den Punktwerten: ${pointSeq}.`,
+                    es:`Preguntas reconocidas: ${count} de ${need}. Se ignoran las líneas vacías. Las preguntas siguen los valores de arriba abajo: ${pointSeq}.`,
+                    kk:`Танылған сұрақтар: ${count}/${need}. Бос жолдар еленбейді. Сұрақтар жоғарыдан төмен ұпай бойынша орналасады: ${pointSeq}.`,
+                    zh:`已识别题目：${count}/${need}。空行会被忽略。题目按分值从上到下排列：${pointSeq}。`,
+                    ko:`인식된 문제: ${count}/${need}. 빈 줄은 무시됩니다. 문제는 점수 순서로 위에서 아래로 배정됩니다: ${pointSeq}.`
+                };
+                return dict[lang]||dict.en;
+            }
+            const need=gameConfig.cols;
             const dict={
                 ru:`Распознано вопросов: ${count} из ${need}. Пустые строки игнорируются. Строки распределяются слева направо по категориям.`,
                 en:`Questions recognized: ${count} of ${need}. Blank lines are ignored. Lines are assigned to categories from left to right.`,
@@ -3470,32 +3567,53 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         function getBulkLines(text){
             return String(text||'').split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
         }
-        function updateBulkParseStatus(r){
-            const el=document.getElementById(`bulk-status-${r}`); if(el)el.textContent=bulkStatusText(getBulkLines(gameConfig.bulkText[r]||'').length);
+        function rowBulkFromQuestions(r){
+            return Array.from({length:gameConfig.cols},(_,c)=>(gameConfig.questions[c]?.[r]?.rawText||'').trim()).join('\n\n').trim();
         }
-        function toggleBulkMode(r, ch) { gameConfig.bulkMode[r] = ch; renderQuestionsForms(); }
-        function handleBulkInput(r, text) { 
-            gameConfig.bulkText[r] = text; 
-            const lines = getBulkLines(text);
-            for(let c = 0; c < gameConfig.cols; c++) { 
-                if(lines[c]) handleSmartInput(c, r, lines[c]); 
-            }
+        function categoryBulkFromQuestions(c){
+            return Array.from({length:gameConfig.rows},(_,r)=>(gameConfig.questions[c]?.[r]?.rawText||'').trim()).join('\n\n').trim();
+        }
+        function updateBulkParseStatus(r){
+            const el=document.getElementById(`bulk-status-${r}`); if(el)el.textContent=bulkStatusText(getBulkLines(gameConfig.bulkText[r]||'').length,'value');
+        }
+        function updateCategoryBulkParseStatus(c){
+            const el=document.getElementById(`cat-bulk-status-${c}`); if(el)el.textContent=bulkStatusText(getBulkLines(gameConfig.categoryBulkText[c]||'').length,'category');
+        }
+        function toggleBulkMode(r,ch){
+            normalizeQuestionBulkState();
+            if(ch)gameConfig.bulkText[r]=rowBulkFromQuestions(r);
+            gameConfig.bulkMode[r]=ch; renderQuestionsForms();
+        }
+        function toggleCategoryBulkMode(c,ch){
+            normalizeQuestionBulkState();
+            if(ch)gameConfig.categoryBulkText[c]=categoryBulkFromQuestions(c);
+            gameConfig.categoryBulkMode[c]=ch; renderQuestionsForms();
+        }
+        function handleBulkInput(r,text){
+            gameConfig.bulkText[r]=text;
+            const lines=getBulkLines(text);
+            for(let c=0;c<gameConfig.cols;c++)if(lines[c])handleSmartInput(c,r,lines[c]);
+        }
+        function handleCategoryBulkInput(c,text){
+            gameConfig.categoryBulkText[c]=text;
+            const lines=getBulkLines(text);
+            for(let r=0;r<gameConfig.rows;r++)if(lines[r])handleSmartInput(c,r,lines[r]);
         }
         function createCardsFromBulk(r){
             const lines=getBulkLines(gameConfig.bulkText[r]||'');
-            if(!lines.length){
-                showEditorNotice?.({title:'',message:bulkStatusText(0),type:'warning',icon:'⚠️'});
-                return;
-            }
-            for(let c=0;c<gameConfig.cols;c++){
-                if(lines[c]) handleSmartInput(c,r,lines[c]);
-            }
+            if(!lines.length){showEditorNotice?.({title:'',message:bulkStatusText(0,'value'),type:'warning',icon:'⚠️'});return;}
+            for(let c=0;c<gameConfig.cols;c++)if(lines[c])handleSmartInput(c,r,lines[c]);
             gameConfig.bulkMode[r]=false;
-            renderQuestionsForms();
-            buildBoard();
-            saveToLocalStorage(true);
-            scheduleHistoryCapture();
+            renderQuestionsForms(); buildBoard(); saveToLocalStorage(true); scheduleHistoryCapture();
             setTimeout(()=>document.getElementById(`question-card-0-${r}`)?.scrollIntoView({behavior:'smooth',block:'center'}),40);
+        }
+        function createCardsFromCategoryBulk(c){
+            const lines=getBulkLines(gameConfig.categoryBulkText[c]||'');
+            if(!lines.length){showEditorNotice?.({title:'',message:bulkStatusText(0,'category'),type:'warning',icon:'⚠️'});return;}
+            for(let r=0;r<gameConfig.rows;r++)if(lines[r])handleSmartInput(c,r,lines[r]);
+            gameConfig.categoryBulkMode[c]=false;
+            renderQuestionsForms(); buildBoard(); saveToLocalStorage(true); scheduleHistoryCapture();
+            setTimeout(()=>document.getElementById(`question-card-${c}-0`)?.scrollIntoView({behavior:'smooth',block:'center'}),40);
         }
         function handleSmartInput(c, r, text) {
             const q = gameConfig.questions[c][r];
