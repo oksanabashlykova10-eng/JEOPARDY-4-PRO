@@ -1534,9 +1534,8 @@
                         <div class="export-success-icon">✅</div>
                         <div class="export-success-title" id="export-success-title">Код игры скопирован</div>
                         <div class="export-success-text" id="export-success-text">Теперь вставьте код в Genially.</div>
-                        <textarea id="generated-iframe-code-hidden" hidden readonly tabindex="-1" aria-hidden="true" style="display:none!important"></textarea>
                         <div class="export-actions">
-                            <button type="button" id="btn-copy-generated-again" onclick="copyGeneratedGameCode()" disabled>📋 СКОПИРОВАТЬ КОД ДЛЯ GENIALLY</button>
+                            <button type="button" id="btn-copy-generated-again" onclick="copyGeneratedGameCode()">📋 Скопировать ещё раз</button>
                             <button type="button" id="btn-download-generated-html" onclick="downloadGeneratedGameHTML()">⬇ Скачать HTML</button>
                         </div>
                     </div>
@@ -1748,18 +1747,20 @@
             }
         }
         function buildHostedJeopardyIframeCode(payload) {
-            const host = getJeopardyPlayerBaseUrl();
-            const safePayload = String(payload || '').replace(/[^A-Za-z0-9._-]/g, '');
-            const sep = host.includes('?') ? '&' : '?';
-            const src = host + sep + 'v=50&player=1#' + safePayload;
-            const escapedSrc = src.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
-            return '<iframe src="' + escapedSrc + '" ' +
-                'style="display:block;width:100%;height:100%;border:0;overflow:hidden;background:#05070d;" ' +
-                'allow="autoplay; fullscreen" allowfullscreen scrolling="no" referrerpolicy="no-referrer"></iframe>';
+            const boxId = 'jeopardy-game-' + Date.now().toString(36);
+            const hostEncoded = JEOPARDY_PLAYER_BASE_B64;
+            const safePayload = String(payload || '').replace(/'/g, '');
+            return '<div id="' + boxId + '" style="position:relative;width:100%;height:100%;min-height:180px;overflow:hidden;background:#05070d;">' +
+                '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#dffcff;font:700 15px Arial,sans-serif;background:#07101c;z-index:1">Loading game…</div></div>\n' +
+                '<scr' + 'ipt>(function(){var b=document.getElementById(\'' + boxId + '\'),h=atob(\'' + hostEncoded + '\'),p=\'' + safePayload + '\',f=document.createElement(\'iframe\');' +
+                'f.title=\'Jeopardy\';f.src=h+(h.indexOf(\'?\')>-1?\'&\':\'?\')+\'v=48&player=1#\'+p;' +
+                'f.setAttribute(\'allow\',\'autoplay; fullscreen\');f.setAttribute(\'allowfullscreen\',\'\');f.setAttribute(\'scrolling\',\'no\');f.setAttribute(\'referrerpolicy\',\'no-referrer\');' +
+                'f.style.cssText=\'position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:transparent;z-index:2\';' +
+                'f.onload=function(){var l=b.firstElementChild;if(l)l.remove()};b.appendChild(f)})();</scr' + 'ipt>';
         }
-
+        
         let gameConfig = {
-            projectVersion: 50, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
+            projectVersion: 48, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
             cols: 5, rows: 5,
             titleX: 0, titleY: -220, titleScaleX: 0.7, titleScaleY: 0.7, 
             teamX: 0, teamY: 100, teamScaleX: 0.75, teamScaleY: 0.75, 
@@ -3834,7 +3835,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 style:{...DEFAULT_CONFIG.style,...(incoming.style||{})},
                 sounds:{...DEFAULT_CONFIG.sounds,...(incoming.sounds||{})}
             };
-            merged.projectVersion = 50;
+            merged.projectVersion = 48;
             if (!merged.themePreset) merged.themePreset = '';
             if (!merged.visualBundle) merged.visualBundle = '';
             if (!['image','solid','transparent'].includes(merged.startBgMode)) merged.startBgMode = 'image';
@@ -3921,15 +3922,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             if(historyState.restoring) return; const snap=configSnapshot(); const last=historyState.undo[historyState.undo.length-1];
             if(snap===last)return; const limit=snap.length>1000000?5:20; historyState.undo.push(snap); while(historyState.undo.length>limit)historyState.undo.shift(); historyState.redo=[]; updateHistoryButtons();
         }
-        function invalidateGeneratedExport(){
-            lastGeneratedIframeCode='';
-            lastGeneratedFullHTML='';
-            const hidden=document.getElementById('generated-iframe-code-hidden');
-            if(hidden)hidden.value='';
-            const copyBtn=document.getElementById('btn-copy-generated-again');
-            if(copyBtn)copyBtn.disabled=true;
-        }
-        function scheduleHistoryCapture(){invalidateGeneratedExport(); clearTimeout(historyState.timer); historyState.timer=setTimeout(captureHistoryNow,220); }
+        function scheduleHistoryCapture(){ clearTimeout(historyState.timer); historyState.timer=setTimeout(captureHistoryNow,220); }
         function restoreHistorySnapshot(snap){
             historyState.restoring=true; gameConfig=normaliseGameConfig(JSON.parse(snap)); activeTeamNames=[];
             hydrateUI(); setLanguage(gameConfig.lang||'ru'); updateGridSize(); updateUnderlay(); applyConfigStyles(); renderTeamNameInputs(); buildTeams(); saveToLocalStorage(true);
@@ -4101,23 +4094,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             return clean;
         }
 
-        function syncLiveUiToGameConfig(){
-            // Финальный кубок: изображение в предпросмотре — источник истины.
-            // Это важно и для URL, и для загруженных Data URL.
-            const reward=document.getElementById('reward-image');
-            if(reward){
-                const liveCup=(reward.currentSrc||reward.src||'').trim();
-                if(liveCup)gameConfig.cupImg=liveCup;
-            }
-            const cupInput=document.getElementById('ed-cup-url');
-            if(cupInput && gameConfig.cupImg && !/^data:/i.test(gameConfig.cupImg) && cupInput.value!=='Оптимизированный файл'){
-                cupInput.value=gameConfig.cupImg;
-            }
-            return gameConfig;
-        }
-
         function exportProject() {
-            syncLiveUiToGameConfig();
             const clean=normaliseGameConfig(JSON.parse(JSON.stringify(stripQuestionAudioFromConfig(gameConfig))));
             const blob=new Blob([JSON.stringify(clean)],{type:'application/json;charset=utf-8'});
             const url=URL.createObjectURL(blob);
@@ -4723,14 +4700,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
 
         function updateCat(i, type, val) { if(type === 'color') gameConfig.colColors[i] = val; if(type === 'text') gameConfig.categories[i] = val; buildBoard(); renderQuestionsForms(); }
         function updateAva(i, val) { gameConfig.avatars[i] = val; const sel=document.getElementById('ed-avatar-theme'); if(sel) sel.value='custom'; renderAvaPreview(i, val); buildTeams(); }
-        function updateCup(val) {
-            gameConfig.cupImg=val;
-            const reward=document.getElementById('reward-image');
-            if(reward)reward.src=val;
-            invalidateGeneratedExport();
-            saveToLocalStorage(true);
-            scheduleHistoryCapture();
-        }
+        function updateCup(val) { gameConfig.cupImg = val; document.getElementById('reward-image').src = val; }
 
         function questionTypeLabel(q) {
             const type=(q&&q.type)||'unscramble';
@@ -5251,54 +5221,21 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
 
         let lastGeneratedIframeCode = '';
         let lastGeneratedFullHTML = '';
-        async function copyPlainTextNoPrompt(text) {
-            const value=String(text||'');
-            if(!value)return false;
-            try{
-                if(navigator.clipboard && window.isSecureContext){
-                    await navigator.clipboard.writeText(value);
-                    return true;
-                }
-            }catch(e){}
-            const temp=document.createElement('textarea');
-            temp.value=value;
-            temp.setAttribute('readonly','');
-            temp.style.position='fixed';
-            temp.style.opacity='0';
-            temp.style.pointerEvents='none';
-            temp.style.left='0';
-            temp.style.top='0';
-            document.body.appendChild(temp);
-            temp.focus({preventScroll:true});
-            temp.select();
-            temp.setSelectionRange(0,temp.value.length);
-            let ok=false;
-            try{ok=document.execCommand('copy');}catch(e){}
-            temp.remove();
-            return ok;
+        function copyPlainTextNoPrompt(text) {
+            const ta = document.createElement('textarea');
+            ta.value = String(text || '');
+            ta.setAttribute('readonly','');
+            ta.style.position='fixed'; ta.style.left='-9999px'; ta.style.top='0'; ta.style.opacity='0';
+            document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+            let ok=false; try { ok = document.execCommand('copy'); } catch(e) { ok=false; }
+            ta.remove(); return ok;
         }
         function showGeneratedCopyState(copied=true) {
             const box=document.getElementById('export-result'), title=document.getElementById('export-success-title'), textEl=document.getElementById('export-success-text'), ex=exportActionText();
             if(box)box.classList.add('open'); if(title)title.textContent=ex.ready; if(textEl)textEl.textContent=copied?ex.readyText:ex.retryHint;
         }
-        async function copyGeneratedGameCode() {
-            const field=document.getElementById('generated-iframe-code-hidden');
-            const value=(field&&field.value)||lastGeneratedIframeCode||'';
-            if(!value)return;
-            const ok=await copyPlainTextNoPrompt(value);
-            const ex=exportActionText();
-            if(ok){
-                showGeneratedCopyState(true);
-                showSaveStatus('✅ '+ex.ready,'#38ff78');
-            }else{
-                showGeneratedCopyState(false);
-                showSaveStatus(
-                    gameConfig.lang==='ru'
-                        ? '⚠️ Genially заблокировал буфер обмена. Откройте редактор в отдельной вкладке и нажмите «Скопировать код».'
-                        : '⚠️ Clipboard blocked inside Genially. Open the editor in a separate tab and click Copy code.',
-                    '#ffb000'
-                );
-            }
+        function copyGeneratedGameCode() {
+            if(!lastGeneratedIframeCode)return; const ok=copyPlainTextNoPrompt(lastGeneratedIframeCode); showGeneratedCopyState(ok); const ex=exportActionText(); showSaveStatus(ok?'✅ '+ex.ready:ex.retryHint,ok?'#38ff78':'#ffb000');
         }
         function downloadGeneratedGameHTML() {
             if(!lastGeneratedFullHTML)return;
@@ -5318,7 +5255,6 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         function updateMediaBudgetDisplay(exactCodeBytes){const el=document.getElementById('media-weight-card');if(!el)return;const st=getEmbeddedMediaStats(),txt=mediaBudgetText(st,exactCodeBytes);el.className='media-weight-card'+(st.decoded>5*1024*1024?' danger':st.decoded>2.5*1024*1024?' warn':'');el.innerHTML=`<strong>${txt[0]}</strong><br>${txt[1]}${exactCodeBytes?`<br>${txt[2]}`:''}`;const b=document.getElementById('btn-optimize-project-images');if(b)b.textContent=projectImageOptimizerText().button;}
 
         async function buildPlayerStateForExport(){
-            syncLiveUiToGameConfig();
             const state=JSON.parse(JSON.stringify(gameConfig));
             state.projectVersion=46;
             delete state.bulkMode; delete state.bulkText;
@@ -5535,24 +5471,10 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
 
             lastGeneratedFullHTML = fullHTML;
             lastGeneratedIframeCode = iframeDirectCode;
-            const hiddenCode=document.getElementById('generated-iframe-code-hidden');
-            if(hiddenCode)hiddenCode.value=iframeDirectCode;
-            const copyBtn=document.getElementById('btn-copy-generated-again');
-            const downloadBtn=document.getElementById('btn-download-generated-html');
-            if(copyBtn)copyBtn.disabled=false;
-            if(downloadBtn)downloadBtn.disabled=false;
             updateMediaBudgetDisplay(new Blob([iframeDirectCode]).size);
-            const ex=exportActionText();
-            showGeneratedCopyState(false);
-            const result=document.getElementById('export-result');
-            if(result)result.classList.add('open');
-            const title=document.getElementById('export-success-title');
-            const textEl=document.getElementById('export-success-text');
-            if(title)title.textContent=gameConfig.lang==='ru'?'Код игры подготовлен':'Game code prepared';
-            if(textEl)textEl.textContent=gameConfig.lang==='ru'
-                ? 'Теперь нажмите «СКОПИРОВАТЬ КОД ДЛЯ GENIALLY». Это отдельный клик, поэтому копирование надёжнее работает даже внутри Genially.'
-                : 'Now click “COPY CODE FOR GENIALLY”. The separate click keeps clipboard permission active inside Genially.';
-            showSaveStatus(gameConfig.lang==='ru'?'✅ Код подготовлен. Нажмите кнопку копирования.':'✅ Code prepared. Click Copy code.','#38ff78');
+            const copied = copyPlainTextNoPrompt(lastGeneratedIframeCode);
+            showGeneratedCopyState(copied);
+            { const ex=exportActionText(); showSaveStatus(copied ? '✅ '+ex.ready : ex.retryHint, copied ? '#38ff78' : '#ffb000'); }
         }
 
     </script>
