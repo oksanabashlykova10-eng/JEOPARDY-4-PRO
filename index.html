@@ -17,7 +17,7 @@
             document.head.appendChild(__jpGuard);
         }
     </script>
-    <!-- Project version 52: stable v48 base; Genially export-size fix; question audio removed -->
+    <!-- Project version 53: stable Genially export + cup/score/layout polish -->
     
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Caveat:wght@600&family=Comic+Neue:wght@700&family=Courier+Prime:wght@700&family=Exo+2:wght@400;700&family=Montserrat:wght@600&family=Orbitron:wght@500;900&family=Oswald:wght@500&family=Playfair+Display:wght@600&family=Roboto:wght@500&family=MedievalSharp&display=swap" rel="stylesheet">
     
@@ -69,6 +69,7 @@
             --team-name-font: 'Exo 2', sans-serif;
             --team-name-size: 1.2rem;
             --team-name-color: #ffffff;
+            --team-score-size: 1.55rem;
             --correct-color: #00ff00;
             --wrong-color: #ff0044;
             --neon-intensity: 15px;
@@ -298,7 +299,7 @@
 
         /* Экран 2: Поле */
         #game-screen { display: none; width: 100%; height: 100%; flex-direction: column; padding: 1.5vh 1.5vw; padding: 1.5cqh 1.5cqw; position: relative; background: var(--bg-game-board); }
-        #jeopardy-board { display: grid; gap: 1vmin; gap: 1cqmin; flex-grow: 1; margin-bottom: 1vh; margin-bottom: 1cqh; margin-top: 1.5vh; margin-top: 1.5cqh; min-height: 0; }
+        #jeopardy-board { display:grid; gap:.78vmin; gap:.78cqmin; flex-grow:1; margin-bottom:.55vh; margin-bottom:.55cqh; margin-top:.7vh; margin-top:.7cqh; min-height:0; }
         
         .category-cell { background: var(--col-color); color: var(--title-color); border-radius: 8px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 5px; font-family: var(--font-title); font-size: calc(2.2vmin * var(--title-font-scale)); font-size: calc(2.2cqmin * var(--title-font-scale)); font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.5); border: var(--neon-border) solid rgba(255,255,255,0.3); }
         .question-cell { background: var(--col-color-transparent); border: var(--neon-border) solid var(--col-color); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: var(--points-font); font-size: var(--points-size); font-weight: 900; color: var(--points-color); cursor: pointer; transition: all 0.2s; text-shadow: 1px 1px 2px #000; }
@@ -306,7 +307,7 @@
         .question-cell.disabled { opacity: 0.15; pointer-events: none; filter: grayscale(80%); }
 
         /* Нижняя панель */
-        #bottom-bar { display:flex; justify-content:space-between; align-items:center; height:12.5vh; height:12.5cqh; min-height:76px; max-height:112px; gap:16px; padding:8px 18px; margin-top:5px;}
+        #bottom-bar { display:flex; justify-content:space-between; align-items:center; height:14.5vh; height:14.5cqh; min-height:88px; max-height:132px; gap:16px; padding:8px 18px; margin-top:3px;}
         #teams-panel { display:flex; justify-content:space-evenly; align-items:stretch; height:100%; flex-grow:1; gap:10px; min-width:0; }
         .game-controls { display: flex; gap: 10px; z-index: 250; }
         .btn-control { background:linear-gradient(135deg,rgba(12,34,74,.92),rgba(31,8,67,.92)); color:#fff; border:1px solid #65e8ff; padding:13px 22px; min-height:52px; border-radius:999px; cursor:pointer; font-family:var(--font-main); font-size:1.25rem; font-weight:800; letter-spacing:.03em; transition:.25s; backdrop-filter:blur(8px); box-shadow:0 0 12px rgba(61,226,255,.32),inset 0 0 10px rgba(255,255,255,.05); white-space:nowrap;}
@@ -319,7 +320,7 @@
         .team-avatar { width:min(54px,7.2vh); width:min(54px,7.2cqh); height:min(54px,7.2vh); height:min(54px,7.2cqh); border-radius: 50%; background-color: #222; border: 2px solid #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: min(1.5rem, 3.5vh); font-size: min(1.5rem, 3.5cqh); }
         .team-avatar img { width: 100%; height: 100%; object-fit: cover; }
         .team-info { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:4px; min-width:0; flex:1; }
-        .team-score { font-family:var(--font-title); font-size:min(1.35rem,3.8vh); font-size:min(1.35rem,3.8cqh); line-height:1; font-weight:900; color:var(--points-color); min-width:56px; padding:4px 12px; border-radius:9px; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.18); text-align:center; box-shadow:inset 0 0 8px rgba(255,255,255,.04); }
+        .team-score { font-family:var(--font-title); font-size:var(--team-score-size); line-height:1; font-weight:900; color:var(--points-color); min-width:64px; padding:5px 14px; border-radius:9px; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.18); text-align:center; box-shadow:inset 0 0 8px rgba(255,255,255,.04); }
         
         .team-card.negative-score .team-score { color: #ff0044 !important; text-shadow: 0 0 10px #ff0044 !important; }
 
@@ -1130,8 +1131,10 @@
                             <option value="'Exo 2', sans-serif">Exo 2</option><option value="'Montserrat', sans-serif">Montserrat</option><option value="'Orbitron', sans-serif">Orbitron</option><option value="'Roboto', sans-serif">Roboto</option><option value="'Comic Neue', cursive">Comic Neue</option><option value="'Oswald', sans-serif">Oswald</option>
                         </select>
                         <label>Размер названий: <span id="team-name-size-value">1.2 rem</span></label>
-                        <input type="range" id="ed-team-name-size" min="0.7" max="2" step="0.1" value="1.2" oninput="document.getElementById('team-name-size-value').innerText=Number(this.value).toFixed(1)+' rem';updateTeamNameStyles();">
+                        <input type="range" id="ed-team-name-size" min="0.7" max="2.2" step="0.1" value="1.2" oninput="document.getElementById('team-name-size-value').innerText=Number(this.value).toFixed(1)+' rem';updateTeamNameStyles();">
                         <div class="flex-row"><label style="width:70%;">Цвет названий команд</label><input type="color" id="ed-team-name-color" value="#ffffff" onchange="updateTeamNameStyles()"></div>
+                        <label>Размер заработанных очков: <span id="team-score-size-value">1.55 rem</span></label>
+                        <input type="range" id="ed-team-score-size" min="0.9" max="2.4" step="0.1" value="1.55" oninput="document.getElementById('team-score-size-value').innerText=Number(this.value).toFixed(1)+' rem';updateTeamNameStyles();">
                     </div>
                 </div>
 
@@ -1760,7 +1763,7 @@
         }
         
         let gameConfig = {
-            projectVersion: 52, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
+            projectVersion: 53, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
             cols: 5, rows: 5,
             titleX: 0, titleY: -220, titleScaleX: 0.7, titleScaleY: 0.7, 
             teamX: 0, teamY: 100, teamScaleX: 0.75, teamScaleY: 0.75, 
@@ -1800,7 +1803,7 @@
             questions: [], questionEntryMode: 'category', bulkMode: [false, false, false, false, false], bulkText: ['', '', '', '', ''], categoryBulkMode: [false, false, false, false, false], categoryBulkText: ['', '', '', '', ''],
             style: {
                 startFont: "'Orbitron', sans-serif", startColor: "#ffffff", startTitleSize: "3rem", teamPanelFont: "'Orbitron', sans-serif", teamLabelSize: "1.2rem", teamLabelColor: "#ffffff", teamOptionSize: "1.1rem", teamOptionColor: "#ffffff", startButtonSize: "1.1rem", startButtonColor: "#ffffff", finTitleFont: "'Orbitron', sans-serif", finTitleColor: "#ffd700", finSubFont: "'Exo 2', sans-serif", finSubColor: "#ffffff", finSubSize: "1.8rem", resultsFont: "'Exo 2', sans-serif", resultsSize: "1.2rem", resultsColor: "#ffffff",
-                fontMain: "'Exo 2', sans-serif", fontTitle: "'Orbitron', sans-serif", textColor: "#ffffff", titleColor: "#ffffff", baseFontSize: "1.2rem", titleFontScale: "1", pointsFont: "'Orbitron', sans-serif", pointsSize: "2.4rem", pointsColor: "#ffd700", teamNameFont: "'Exo 2', sans-serif", teamNameSize: "1.2rem", teamNameColor: "#ffffff",
+                fontMain: "'Exo 2', sans-serif", fontTitle: "'Orbitron', sans-serif", textColor: "#ffffff", titleColor: "#ffffff", baseFontSize: "1.2rem", titleFontScale: "1", pointsFont: "'Orbitron', sans-serif", pointsSize: "2.4rem", pointsColor: "#ffd700", teamNameFont: "'Exo 2', sans-serif", teamNameSize: "1.2rem", teamNameColor: "#ffffff", teamScoreSize: "1.55rem",
                 questionMetaFont: "'Orbitron', sans-serif", questionMetaSize: "1.8rem", questionMetaColor: "#ffd700",
                 answerFont: "'Exo 2', sans-serif", answerSize: "1.8rem", answerColor: "#ffffff", answerBg: "rgba(0, 0, 0, 0.5)", correctAnswerColor: "#baffc9", correctAnswerSize: "1.05rem", correctAnswerBg: "rgba(7, 41, 31, 0.9)",
                 bgStartImg: "url('https://img.genially.com/67961b32a116fb001568a75e/c5fddf17-7bd2-4683-96cf-a67922a34088.png')", bgGameBoard: "#0a0a2a", bgModalImg: "url('https://img.genially.com/67961b32a116fb001568a75e/168003a7-5b35-41b1-92f9-72c3ded83663.png')",
@@ -2403,25 +2406,25 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                         ],
                         "values": {
                                     "titleX": 0,
-                                    "titleY": -330,
-                                    "titleScaleX": 0.92,
-                                    "titleScaleY": 0.92,
+                                    "titleY": -348,
+                                    "titleScaleX": 1.04,
+                                    "titleScaleY": 0.98,
                                     "teamX": 0,
-                                    "teamY": 30,
-                                    "teamScaleX": 1.02,
-                                    "teamScaleY": 1.02,
+                                    "teamY": 18,
+                                    "teamScaleX": 1.1,
+                                    "teamScaleY": 1.1,
                                     "fTitleX": 0,
-                                    "fTitleY": -320,
+                                    "fTitleY": -344,
                                     "fTitleScaleX": 0.84,
                                     "fTitleScaleY": 0.84,
                                     "fCupX": 0,
-                                    "fCupY": -135,
-                                    "fCupScaleX": 0.78,
-                                    "fCupScaleY": 0.78,
+                                    "fCupY": -148,
+                                    "fCupScaleX": 0.82,
+                                    "fCupScaleY": 0.82,
                                     "fBoardX": 0,
-                                    "fBoardY": 155,
-                                    "fBoardScaleX": 1.08,
-                                    "fBoardScaleY": 1.02,
+                                    "fBoardY": 143,
+                                    "fBoardScaleX": 1.16,
+                                    "fBoardScaleY": 1.08,
                                     "titleFrame": true,
                                     "bgType": "gradient",
                                     "bgGrad1": "#06152f",
@@ -2453,13 +2456,13 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                     "style": {
                                                 "startFont": "'Orbitron', sans-serif",
                                                 "startColor": "#fff4c7",
-                                                "startTitleSize": "3rem",
+                                                "startTitleSize": "3.4rem",
                                                 "teamPanelFont": "'Exo 2', sans-serif",
-                                                "teamLabelSize": "1.55rem",
+                                                "teamLabelSize": "1.8rem",
                                                 "teamLabelColor": "#fff4c7",
-                                                "teamOptionSize": "1.28rem",
+                                                "teamOptionSize": "1.35rem",
                                                 "teamOptionColor": "#ffffff",
-                                                "startButtonSize": "1.35rem",
+                                                "startButtonSize": "1.4rem",
                                                 "startButtonColor": "#ffd45c",
                                                 "fontMain": "'Exo 2', sans-serif",
                                                 "fontTitle": "'Orbitron', sans-serif",
@@ -2471,7 +2474,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "pointsSize": "3rem",
                                                 "pointsColor": "#ffd45c",
                                                 "teamNameFont": "'Exo 2', sans-serif",
-                                                "teamNameSize": "1.25rem",
+                                                "teamNameSize": "1.35rem",
                                                 "teamNameColor": "#eef8ff",
                                                 "questionMetaFont": "'Orbitron', sans-serif",
                                                 "questionMetaSize": "1.7rem",
@@ -2485,11 +2488,12 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "finTitleColor": "#ffd45c",
                                                 "finSubFont": "'Exo 2', sans-serif",
                                                 "finSubColor": "#ffffff",
-                                                "finSubSize": "2rem",
+                                                "finSubSize": "2.1rem",
                                                 "resultsFont": "'Exo 2', sans-serif",
-                                                "resultsSize": "1.35rem",
+                                                "resultsSize": "1.4rem",
                                                 "resultsColor": "#ffffff",
-                                                "underlayNeon": "#16d9ff"
+                                                "underlayNeon": "#16d9ff",
+                                                "teamScoreSize": "1.55rem"
                                     }
                         }
             },
@@ -2506,25 +2510,25 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                         ],
                         "values": {
                                     "titleX": 0,
-                                    "titleY": -330,
-                                    "titleScaleX": 0.92,
-                                    "titleScaleY": 0.92,
+                                    "titleY": -348,
+                                    "titleScaleX": 1.04,
+                                    "titleScaleY": 0.98,
                                     "teamX": 0,
-                                    "teamY": 30,
-                                    "teamScaleX": 1.02,
-                                    "teamScaleY": 1.02,
+                                    "teamY": 18,
+                                    "teamScaleX": 1.1,
+                                    "teamScaleY": 1.1,
                                     "fTitleX": 0,
-                                    "fTitleY": -320,
+                                    "fTitleY": -344,
                                     "fTitleScaleX": 0.84,
                                     "fTitleScaleY": 0.84,
                                     "fCupX": 0,
-                                    "fCupY": -135,
-                                    "fCupScaleX": 0.78,
-                                    "fCupScaleY": 0.78,
+                                    "fCupY": -148,
+                                    "fCupScaleX": 0.82,
+                                    "fCupScaleY": 0.82,
                                     "fBoardX": 0,
-                                    "fBoardY": 155,
-                                    "fBoardScaleX": 1.08,
-                                    "fBoardScaleY": 1.02,
+                                    "fBoardY": 143,
+                                    "fBoardScaleX": 1.16,
+                                    "fBoardScaleY": 1.08,
                                     "titleFrame": true,
                                     "bgType": "gradient",
                                     "bgGrad1": "#08051c",
@@ -2556,13 +2560,13 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                     "style": {
                                                 "startFont": "'Orbitron', sans-serif",
                                                 "startColor": "#ffffff",
-                                                "startTitleSize": "3.1rem",
+                                                "startTitleSize": "3.4rem",
                                                 "teamPanelFont": "'Exo 2', sans-serif",
-                                                "teamLabelSize": "1.5rem",
+                                                "teamLabelSize": "1.8rem",
                                                 "teamLabelColor": "#23efff",
-                                                "teamOptionSize": "1.26rem",
+                                                "teamOptionSize": "1.35rem",
                                                 "teamOptionColor": "#ffffff",
-                                                "startButtonSize": "1.38rem",
+                                                "startButtonSize": "1.4rem",
                                                 "startButtonColor": "#ff43d2",
                                                 "fontMain": "'Exo 2', sans-serif",
                                                 "fontTitle": "'Orbitron', sans-serif",
@@ -2574,7 +2578,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "pointsSize": "3.05rem",
                                                 "pointsColor": "#ffe45a",
                                                 "teamNameFont": "'Exo 2', sans-serif",
-                                                "teamNameSize": "1.25rem",
+                                                "teamNameSize": "1.35rem",
                                                 "teamNameColor": "#dffcff",
                                                 "questionMetaFont": "'Orbitron', sans-serif",
                                                 "questionMetaSize": "1.72rem",
@@ -2588,11 +2592,12 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "finTitleColor": "#ffe45a",
                                                 "finSubFont": "'Exo 2', sans-serif",
                                                 "finSubColor": "#23efff",
-                                                "finSubSize": "2rem",
+                                                "finSubSize": "2.1rem",
                                                 "resultsFont": "'Exo 2', sans-serif",
-                                                "resultsSize": "1.35rem",
+                                                "resultsSize": "1.4rem",
                                                 "resultsColor": "#ffffff",
-                                                "underlayNeon": "#ff43d2"
+                                                "underlayNeon": "#ff43d2",
+                                                "teamScoreSize": "1.55rem"
                                     }
                         }
             },
@@ -2609,25 +2614,25 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                         ],
                         "values": {
                                     "titleX": 0,
-                                    "titleY": -330,
-                                    "titleScaleX": 0.92,
-                                    "titleScaleY": 0.92,
+                                    "titleY": -348,
+                                    "titleScaleX": 1.04,
+                                    "titleScaleY": 0.98,
                                     "teamX": 0,
-                                    "teamY": 30,
-                                    "teamScaleX": 1.02,
-                                    "teamScaleY": 1.02,
+                                    "teamY": 18,
+                                    "teamScaleX": 1.1,
+                                    "teamScaleY": 1.1,
                                     "fTitleX": 0,
-                                    "fTitleY": -320,
+                                    "fTitleY": -344,
                                     "fTitleScaleX": 0.84,
                                     "fTitleScaleY": 0.84,
                                     "fCupX": 0,
-                                    "fCupY": -135,
-                                    "fCupScaleX": 0.78,
-                                    "fCupScaleY": 0.78,
+                                    "fCupY": -148,
+                                    "fCupScaleX": 0.82,
+                                    "fCupScaleY": 0.82,
                                     "fBoardX": 0,
-                                    "fBoardY": 155,
-                                    "fBoardScaleX": 1.08,
-                                    "fBoardScaleY": 1.02,
+                                    "fBoardY": 143,
+                                    "fBoardScaleX": 1.16,
+                                    "fBoardScaleY": 1.08,
                                     "titleFrame": true,
                                     "bgType": "gradient",
                                     "bgGrad1": "#06143a",
@@ -2659,13 +2664,13 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                     "style": {
                                                 "startFont": "'Bebas Neue', sans-serif",
                                                 "startColor": "#ffffff",
-                                                "startTitleSize": "3.2rem",
+                                                "startTitleSize": "3.4rem",
                                                 "teamPanelFont": "'Exo 2', sans-serif",
-                                                "teamLabelSize": "1.48rem",
+                                                "teamLabelSize": "1.8rem",
                                                 "teamLabelColor": "#ffffff",
-                                                "teamOptionSize": "1.24rem",
+                                                "teamOptionSize": "1.35rem",
                                                 "teamOptionColor": "#ffffff",
-                                                "startButtonSize": "1.34rem",
+                                                "startButtonSize": "1.4rem",
                                                 "startButtonColor": "#ff4058",
                                                 "fontMain": "'Exo 2', sans-serif",
                                                 "fontTitle": "'Oswald', sans-serif",
@@ -2677,7 +2682,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "pointsSize": "3rem",
                                                 "pointsColor": "#ffd75e",
                                                 "teamNameFont": "'Exo 2', sans-serif",
-                                                "teamNameSize": "1.23rem",
+                                                "teamNameSize": "1.35rem",
                                                 "teamNameColor": "#ffffff",
                                                 "questionMetaFont": "'Oswald', sans-serif",
                                                 "questionMetaSize": "1.72rem",
@@ -2691,11 +2696,12 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "finTitleColor": "#ff4058",
                                                 "finSubFont": "'Exo 2', sans-serif",
                                                 "finSubColor": "#ffffff",
-                                                "finSubSize": "2rem",
+                                                "finSubSize": "2.1rem",
                                                 "resultsFont": "'Exo 2', sans-serif",
-                                                "resultsSize": "1.34rem",
+                                                "resultsSize": "1.4rem",
                                                 "resultsColor": "#ffffff",
-                                                "underlayNeon": "#51c8ff"
+                                                "underlayNeon": "#51c8ff",
+                                                "teamScoreSize": "1.55rem"
                                     }
                         }
             },
@@ -2711,26 +2717,26 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                     "#ff4d67"
                         ],
                         "values": {
-                                    "titleX": -11.459265890778877,
-                                    "titleY": -348.9167412712623,
-                                    "titleScaleX": 1.0366159355416293,
-                                    "titleScaleY": 0.9721575649059981,
-                                    "teamX": -5.729632945389437,
-                                    "teamY": 16.920322291853182,
-                                    "teamScaleX": 1.1081020590868398,
-                                    "teamScaleY": 1.100940017905103,
-                                    "fTitleX": -2.864816472694718,
-                                    "fTitleY": -344.5389435989257,
-                                    "fTitleScaleX": 0.8,
-                                    "fTitleScaleY": 0.8,
-                                    "fCupX": 7.408131859129805,
-                                    "fCupY": -148.3898949015596,
-                                    "fCupScaleX": 0.8195144724556489,
-                                    "fCupScaleY": 0.8195144724556489,
-                                    "fBoardX": -0.3691360160895165,
-                                    "fBoardY": 142.58666044752724,
-                                    "fBoardScaleX": 1.1652641002685766,
-                                    "fBoardScaleY": 1.0864816472694718,
+                                    "titleX": 0,
+                                    "titleY": -348,
+                                    "titleScaleX": 1.04,
+                                    "titleScaleY": 0.98,
+                                    "teamX": 0,
+                                    "teamY": 18,
+                                    "teamScaleX": 1.1,
+                                    "teamScaleY": 1.1,
+                                    "fTitleX": 0,
+                                    "fTitleY": -344,
+                                    "fTitleScaleX": 0.84,
+                                    "fTitleScaleY": 0.84,
+                                    "fCupX": 0,
+                                    "fCupY": -148,
+                                    "fCupScaleX": 0.82,
+                                    "fCupScaleY": 0.82,
+                                    "fBoardX": 0,
+                                    "fBoardY": 143,
+                                    "fBoardScaleX": 1.16,
+                                    "fBoardScaleY": 1.08,
                                     "titleFrame": true,
                                     "startBgDim": 9,
                                     "startBgBlur": 0,
@@ -2765,7 +2771,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                     "style": {
                                                 "startFont": "'Comic Neue', cursive",
                                                 "startColor": "#7207ab",
-                                                "startTitleSize": "3rem",
+                                                "startTitleSize": "3.4rem",
                                                 "teamPanelFont": "'Comic Neue', cursive",
                                                 "teamLabelSize": "2rem",
                                                 "teamLabelColor": "#9914e1",
@@ -2801,7 +2807,8 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "answerColor": "#7a058a",
                                                 "correctAnswerColor": "#baffc9",
                                                 "correctAnswerSize": "1.05rem",
-                                                "underlayNeon": "#6ec8ff"
+                                                "underlayNeon": "#6ec8ff",
+                                                "teamScoreSize": "1.55rem"
                                     }
                         }
             },
@@ -2818,25 +2825,25 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                         ],
                         "values": {
                                     "titleX": 0,
-                                    "titleY": -330,
-                                    "titleScaleX": 0.92,
-                                    "titleScaleY": 0.92,
+                                    "titleY": -348,
+                                    "titleScaleX": 1.04,
+                                    "titleScaleY": 0.98,
                                     "teamX": 0,
-                                    "teamY": 30,
-                                    "teamScaleX": 1.02,
-                                    "teamScaleY": 1.02,
+                                    "teamY": 18,
+                                    "teamScaleX": 1.1,
+                                    "teamScaleY": 1.1,
                                     "fTitleX": 0,
-                                    "fTitleY": -320,
+                                    "fTitleY": -344,
                                     "fTitleScaleX": 0.84,
                                     "fTitleScaleY": 0.84,
                                     "fCupX": 0,
-                                    "fCupY": -135,
-                                    "fCupScaleX": 0.78,
-                                    "fCupScaleY": 0.78,
+                                    "fCupY": -148,
+                                    "fCupScaleX": 0.82,
+                                    "fCupScaleY": 0.82,
                                     "fBoardX": 0,
-                                    "fBoardY": 155,
-                                    "fBoardScaleX": 1.08,
-                                    "fBoardScaleY": 1.02,
+                                    "fBoardY": 143,
+                                    "fBoardScaleX": 1.16,
+                                    "fBoardScaleY": 1.08,
                                     "titleFrame": true,
                                     "bgType": "gradient",
                                     "bgGrad1": "#211307",
@@ -2868,13 +2875,13 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                     "style": {
                                                 "startFont": "'MedievalSharp', cursive",
                                                 "startColor": "#ffe6aa",
-                                                "startTitleSize": "3.1rem",
+                                                "startTitleSize": "3.4rem",
                                                 "teamPanelFont": "'Exo 2', sans-serif",
-                                                "teamLabelSize": "1.48rem",
+                                                "teamLabelSize": "1.8rem",
                                                 "teamLabelColor": "#ffe6aa",
-                                                "teamOptionSize": "1.24rem",
+                                                "teamOptionSize": "1.35rem",
                                                 "teamOptionColor": "#fff8e8",
-                                                "startButtonSize": "1.36rem",
+                                                "startButtonSize": "1.4rem",
                                                 "startButtonColor": "#ffd166",
                                                 "fontMain": "'Exo 2', sans-serif",
                                                 "fontTitle": "'MedievalSharp', cursive",
@@ -2886,7 +2893,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "pointsSize": "3.05rem",
                                                 "pointsColor": "#ffd166",
                                                 "teamNameFont": "'Exo 2', sans-serif",
-                                                "teamNameSize": "1.24rem",
+                                                "teamNameSize": "1.35rem",
                                                 "teamNameColor": "#ffe4a8",
                                                 "questionMetaFont": "'MedievalSharp', cursive",
                                                 "questionMetaSize": "1.72rem",
@@ -2900,11 +2907,12 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "finTitleColor": "#ffd166",
                                                 "finSubFont": "'Exo 2', sans-serif",
                                                 "finSubColor": "#fff3d2",
-                                                "finSubSize": "2rem",
+                                                "finSubSize": "2.1rem",
                                                 "resultsFont": "'Exo 2', sans-serif",
-                                                "resultsSize": "1.34rem",
+                                                "resultsSize": "1.4rem",
                                                 "resultsColor": "#fff8e8",
-                                                "underlayNeon": "#f0b75c"
+                                                "underlayNeon": "#f0b75c",
+                                                "teamScoreSize": "1.55rem"
                                     }
                         }
             },
@@ -2921,25 +2929,25 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                         ],
                         "values": {
                                     "titleX": 0,
-                                    "titleY": -330,
-                                    "titleScaleX": 0.92,
-                                    "titleScaleY": 0.92,
+                                    "titleY": -348,
+                                    "titleScaleX": 1.04,
+                                    "titleScaleY": 0.98,
                                     "teamX": 0,
-                                    "teamY": 30,
-                                    "teamScaleX": 1.02,
-                                    "teamScaleY": 1.02,
+                                    "teamY": 18,
+                                    "teamScaleX": 1.1,
+                                    "teamScaleY": 1.1,
                                     "fTitleX": 0,
-                                    "fTitleY": -320,
+                                    "fTitleY": -344,
                                     "fTitleScaleX": 0.84,
                                     "fTitleScaleY": 0.84,
                                     "fCupX": 0,
-                                    "fCupY": -135,
-                                    "fCupScaleX": 0.78,
-                                    "fCupScaleY": 0.78,
+                                    "fCupY": -148,
+                                    "fCupScaleX": 0.82,
+                                    "fCupScaleY": 0.82,
                                     "fBoardX": 0,
-                                    "fBoardY": 155,
-                                    "fBoardScaleX": 1.08,
-                                    "fBoardScaleY": 1.02,
+                                    "fBoardY": 143,
+                                    "fBoardScaleX": 1.16,
+                                    "fBoardScaleY": 1.08,
                                     "titleFrame": false,
                                     "bgType": "gradient",
                                     "bgGrad1": "#111c2d",
@@ -2971,13 +2979,13 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                     "style": {
                                                 "startFont": "'Oswald', sans-serif",
                                                 "startColor": "#eef5ff",
-                                                "startTitleSize": "3rem",
+                                                "startTitleSize": "3.4rem",
                                                 "teamPanelFont": "'Exo 2', sans-serif",
-                                                "teamLabelSize": "1.42rem",
+                                                "teamLabelSize": "1.8rem",
                                                 "teamLabelColor": "#dce9ff",
-                                                "teamOptionSize": "1.2rem",
+                                                "teamOptionSize": "1.35rem",
                                                 "teamOptionColor": "#ffffff",
-                                                "startButtonSize": "1.3rem",
+                                                "startButtonSize": "1.4rem",
                                                 "startButtonColor": "#92c9ff",
                                                 "fontMain": "'Exo 2', sans-serif",
                                                 "fontTitle": "'Oswald', sans-serif",
@@ -2989,7 +2997,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "pointsSize": "2.9rem",
                                                 "pointsColor": "#f4d98b",
                                                 "teamNameFont": "'Exo 2', sans-serif",
-                                                "teamNameSize": "1.2rem",
+                                                "teamNameSize": "1.35rem",
                                                 "teamNameColor": "#dce9ff",
                                                 "questionMetaFont": "'Oswald', sans-serif",
                                                 "questionMetaSize": "1.58rem",
@@ -3003,11 +3011,12 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "finTitleColor": "#9ed1ff",
                                                 "finSubFont": "'Exo 2', sans-serif",
                                                 "finSubColor": "#eef5ff",
-                                                "finSubSize": "1.85rem",
+                                                "finSubSize": "2.1rem",
                                                 "resultsFont": "'Exo 2', sans-serif",
-                                                "resultsSize": "1.26rem",
+                                                "resultsSize": "1.4rem",
                                                 "resultsColor": "#eef5ff",
-                                                "underlayNeon": "#6ec8ff"
+                                                "underlayNeon": "#6ec8ff",
+                                                "teamScoreSize": "1.55rem"
                                     }
                         }
             }
@@ -3024,26 +3033,26 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                     "modalBgUrl": "https://img.genially.com/67961b32a116fb001568a75e/46727f42-f061-440f-b09e-01c94b3c1b8f.png",
                                     "cupImg": "https://img.genially.com/67961b32a116fb001568a75e/150b6c79-7c23-49dc-957e-3cedc1e5e2c5.png",
                                     "avatarTheme": "xmas",
-                                    "titleX": -11.459265890778877,
-                                    "titleY": -348.9167412712623,
-                                    "titleScaleX": 1.0366159355416293,
-                                    "titleScaleY": 0.9721575649059981,
-                                    "teamX": -5.729632945389437,
-                                    "teamY": 16.920322291853182,
-                                    "teamScaleX": 1.1081020590868398,
-                                    "teamScaleY": 1.100940017905103,
-                                    "fTitleX": -2.864816472694718,
-                                    "fTitleY": -344.5389435989257,
-                                    "fTitleScaleX": 0.8,
-                                    "fTitleScaleY": 0.8,
-                                    "fCupX": 7.408131859129805,
-                                    "fCupY": -148.3898949015596,
-                                    "fCupScaleX": 0.8195144724556489,
-                                    "fCupScaleY": 0.8195144724556489,
-                                    "fBoardX": -0.3691360160895165,
-                                    "fBoardY": 142.58666044752724,
-                                    "fBoardScaleX": 1.1652641002685766,
-                                    "fBoardScaleY": 1.0864816472694718,
+                                    "titleX": 0,
+                                    "titleY": -348,
+                                    "titleScaleX": 1.04,
+                                    "titleScaleY": 0.98,
+                                    "teamX": 0,
+                                    "teamY": 18,
+                                    "teamScaleX": 1.1,
+                                    "teamScaleY": 1.1,
+                                    "fTitleX": 0,
+                                    "fTitleY": -344,
+                                    "fTitleScaleX": 0.84,
+                                    "fTitleScaleY": 0.84,
+                                    "fCupX": 0,
+                                    "fCupY": -148,
+                                    "fCupScaleX": 0.82,
+                                    "fCupScaleY": 0.82,
+                                    "fBoardX": 0,
+                                    "fBoardY": 143,
+                                    "fBoardScaleX": 1.16,
+                                    "fBoardScaleY": 1.08,
                                     "titleFrame": true,
                                     "startBgMode": "image",
                                     "startBgColor": "#0a0a2a",
@@ -3081,7 +3090,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                     "style": {
                                                 "startFont": "'Comic Neue', cursive",
                                                 "startColor": "#7207ab",
-                                                "startTitleSize": "3rem",
+                                                "startTitleSize": "3.4rem",
                                                 "teamPanelFont": "'Comic Neue', cursive",
                                                 "teamLabelSize": "2rem",
                                                 "teamLabelColor": "#9914e1",
@@ -3117,7 +3126,8 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "answerColor": "#7a058a",
                                                 "correctAnswerColor": "#baffc9",
                                                 "correctAnswerSize": "1.05rem",
-                                                "underlayNeon": "#6ec8ff"
+                                                "underlayNeon": "#6ec8ff",
+                                                "teamScoreSize": "1.55rem"
                                     }
                         }
             },
@@ -3128,25 +3138,25 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                         "preview": "https://img.genially.com/67961b32a116fb001568a75e/1abe4a10-4482-4172-b00e-a1ed7236c5c9.png",
                         "values": {
                                     "titleX": 0,
-                                    "titleY": -325,
-                                    "titleScaleX": 0.92,
-                                    "titleScaleY": 0.92,
+                                    "titleY": -348,
+                                    "titleScaleX": 1.04,
+                                    "titleScaleY": 0.98,
                                     "teamX": 0,
-                                    "teamY": 35,
-                                    "teamScaleX": 1.02,
-                                    "teamScaleY": 1.02,
+                                    "teamY": 18,
+                                    "teamScaleX": 1.1,
+                                    "teamScaleY": 1.1,
                                     "fTitleX": 0,
-                                    "fTitleY": -315,
+                                    "fTitleY": -344,
                                     "fTitleScaleX": 0.84,
                                     "fTitleScaleY": 0.84,
                                     "fCupX": 0,
-                                    "fCupY": -130,
-                                    "fCupScaleX": 0.78,
-                                    "fCupScaleY": 0.78,
+                                    "fCupY": -148,
+                                    "fCupScaleX": 0.82,
+                                    "fCupScaleY": 0.82,
                                     "fBoardX": 0,
-                                    "fBoardY": 155,
-                                    "fBoardScaleX": 1.08,
-                                    "fBoardScaleY": 1.02,
+                                    "fBoardY": 143,
+                                    "fBoardScaleX": 1.16,
+                                    "fBoardScaleY": 1.08,
                                     "startBgUrl": "https://img.genially.com/67961b32a116fb001568a75e/1abe4a10-4482-4172-b00e-a1ed7236c5c9.png",
                                     "modalBgUrl": "https://img.genially.com/67961b32a116fb001568a75e/39b78f4d-5b98-4927-a07f-5ff6f846aca8.png",
                                     "cupImg": "https://img.genially.com/67961b32a116fb001568a75e/0f37f9c1-db4f-4fae-b293-cd5e83b8e124.png",
@@ -3186,13 +3196,13 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                     "style": {
                                                 "startFont": "'Oswald', sans-serif",
                                                 "startColor": "#ffffff",
-                                                "startTitleSize": "3.05rem",
+                                                "startTitleSize": "3.4rem",
                                                 "teamPanelFont": "'Exo 2', sans-serif",
-                                                "teamLabelSize": "1.5rem",
+                                                "teamLabelSize": "1.8rem",
                                                 "teamLabelColor": "#ffffff",
-                                                "teamOptionSize": "1.25rem",
+                                                "teamOptionSize": "1.35rem",
                                                 "teamOptionColor": "#ffffff",
-                                                "startButtonSize": "1.34rem",
+                                                "startButtonSize": "1.4rem",
                                                 "startButtonColor": "#ffe08a",
                                                 "fontMain": "'Exo 2', sans-serif",
                                                 "fontTitle": "'Oswald', sans-serif",
@@ -3204,7 +3214,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "pointsSize": "3rem",
                                                 "pointsColor": "#ffe08a",
                                                 "teamNameFont": "'Exo 2', sans-serif",
-                                                "teamNameSize": "1.24rem",
+                                                "teamNameSize": "1.35rem",
                                                 "teamNameColor": "#e9ffff",
                                                 "questionMetaFont": "'Oswald', sans-serif",
                                                 "questionMetaSize": "1.7rem",
@@ -3218,11 +3228,12 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "finTitleColor": "#ffd166",
                                                 "finSubFont": "'Exo 2', sans-serif",
                                                 "finSubColor": "#ffffff",
-                                                "finSubSize": "2rem",
+                                                "finSubSize": "2.1rem",
                                                 "resultsFont": "'Exo 2', sans-serif",
-                                                "resultsSize": "1.32rem",
+                                                "resultsSize": "1.4rem",
                                                 "resultsColor": "#ffffff",
-                                                "underlayNeon": "#58dcff"
+                                                "underlayNeon": "#58dcff",
+                                                "teamScoreSize": "1.55rem"
                                     }
                         }
             },
@@ -3233,25 +3244,25 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                         "preview": "https://img.genially.com/67961b32a116fb001568a75e/fc491fa8-8e0d-4283-a254-c5781731278d.png",
                         "values": {
                                     "titleX": 0,
-                                    "titleY": -330,
-                                    "titleScaleX": 0.92,
-                                    "titleScaleY": 0.92,
+                                    "titleY": -348,
+                                    "titleScaleX": 1.04,
+                                    "titleScaleY": 0.98,
                                     "teamX": 0,
-                                    "teamY": 35,
-                                    "teamScaleX": 1.02,
-                                    "teamScaleY": 1.02,
+                                    "teamY": 18,
+                                    "teamScaleX": 1.1,
+                                    "teamScaleY": 1.1,
                                     "fTitleX": 0,
-                                    "fTitleY": -320,
+                                    "fTitleY": -344,
                                     "fTitleScaleX": 0.84,
                                     "fTitleScaleY": 0.84,
                                     "fCupX": 0,
-                                    "fCupY": -135,
-                                    "fCupScaleX": 0.78,
-                                    "fCupScaleY": 0.78,
+                                    "fCupY": -148,
+                                    "fCupScaleX": 0.82,
+                                    "fCupScaleY": 0.82,
                                     "fBoardX": 0,
-                                    "fBoardY": 155,
-                                    "fBoardScaleX": 1.08,
-                                    "fBoardScaleY": 1.02,
+                                    "fBoardY": 143,
+                                    "fBoardScaleX": 1.16,
+                                    "fBoardScaleY": 1.08,
                                     "startBgUrl": "https://img.genially.com/67961b32a116fb001568a75e/fc491fa8-8e0d-4283-a254-c5781731278d.png",
                                     "modalBgUrl": "https://img.genially.com/67961b32a116fb001568a75e/27563162-a210-4efd-8b95-b426432b4d66.png",
                                     "cupImg": "https://img.genially.com/67961b32a116fb001568a75e/8b386ca3-9ac0-49dc-95e4-1f174d9a6977.png",
@@ -3291,13 +3302,13 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                     "style": {
                                                 "startFont": "'MedievalSharp', cursive",
                                                 "startColor": "#ffe7ad",
-                                                "startTitleSize": "3.1rem",
+                                                "startTitleSize": "3.4rem",
                                                 "teamPanelFont": "'Exo 2', sans-serif",
-                                                "teamLabelSize": "1.5rem",
+                                                "teamLabelSize": "1.8rem",
                                                 "teamLabelColor": "#ffe7ad",
-                                                "teamOptionSize": "1.25rem",
+                                                "teamOptionSize": "1.35rem",
                                                 "teamOptionColor": "#fff8e9",
-                                                "startButtonSize": "1.36rem",
+                                                "startButtonSize": "1.4rem",
                                                 "startButtonColor": "#ffd166",
                                                 "fontMain": "'Exo 2', sans-serif",
                                                 "fontTitle": "'MedievalSharp', cursive",
@@ -3309,7 +3320,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "pointsSize": "3.05rem",
                                                 "pointsColor": "#ffd166",
                                                 "teamNameFont": "'Exo 2', sans-serif",
-                                                "teamNameSize": "1.24rem",
+                                                "teamNameSize": "1.35rem",
                                                 "teamNameColor": "#ffe5ad",
                                                 "questionMetaFont": "'MedievalSharp', cursive",
                                                 "questionMetaSize": "1.72rem",
@@ -3323,11 +3334,12 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "finTitleColor": "#ffd166",
                                                 "finSubFont": "'Exo 2', sans-serif",
                                                 "finSubColor": "#fff4d5",
-                                                "finSubSize": "2rem",
+                                                "finSubSize": "2.1rem",
                                                 "resultsFont": "'Exo 2', sans-serif",
-                                                "resultsSize": "1.32rem",
+                                                "resultsSize": "1.4rem",
                                                 "resultsColor": "#fff8e9",
-                                                "underlayNeon": "#f0b75c"
+                                                "underlayNeon": "#f0b75c",
+                                                "teamScoreSize": "1.55rem"
                                     }
                         }
             },
@@ -3338,25 +3350,25 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                         "preview": "https://img.genially.com/67961b32a116fb001568a75e/c5fddf17-7bd2-4683-96cf-a67922a34088.png",
                         "values": {
                                     "titleX": 0,
-                                    "titleY": -330,
-                                    "titleScaleX": 0.92,
-                                    "titleScaleY": 0.92,
+                                    "titleY": -348,
+                                    "titleScaleX": 1.04,
+                                    "titleScaleY": 0.98,
                                     "teamX": 0,
-                                    "teamY": 40,
-                                    "teamScaleX": 1.02,
-                                    "teamScaleY": 1.02,
+                                    "teamY": 18,
+                                    "teamScaleX": 1.1,
+                                    "teamScaleY": 1.1,
                                     "fTitleX": 0,
-                                    "fTitleY": -320,
+                                    "fTitleY": -344,
                                     "fTitleScaleX": 0.84,
                                     "fTitleScaleY": 0.84,
                                     "fCupX": 0,
-                                    "fCupY": -135,
-                                    "fCupScaleX": 0.78,
-                                    "fCupScaleY": 0.78,
+                                    "fCupY": -148,
+                                    "fCupScaleX": 0.82,
+                                    "fCupScaleY": 0.82,
                                     "fBoardX": 0,
-                                    "fBoardY": 155,
-                                    "fBoardScaleX": 1.08,
-                                    "fBoardScaleY": 1.02,
+                                    "fBoardY": 143,
+                                    "fBoardScaleX": 1.16,
+                                    "fBoardScaleY": 1.08,
                                     "startBgUrl": "https://img.genially.com/67961b32a116fb001568a75e/c5fddf17-7bd2-4683-96cf-a67922a34088.png",
                                     "modalBgUrl": "https://img.genially.com/67961b32a116fb001568a75e/168003a7-5b35-41b1-92f9-72c3ded83663.png",
                                     "cupImg": "https://img.genially.com/67961b32a116fb001568a75e/e5361f30-22f7-4b94-aea3-da878777e63a.png",
@@ -3396,13 +3408,13 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                     "style": {
                                                 "startFont": "'Bebas Neue', sans-serif",
                                                 "startColor": "#ffffff",
-                                                "startTitleSize": "3.2rem",
+                                                "startTitleSize": "3.4rem",
                                                 "teamPanelFont": "'Exo 2', sans-serif",
-                                                "teamLabelSize": "1.48rem",
+                                                "teamLabelSize": "1.8rem",
                                                 "teamLabelColor": "#ffffff",
-                                                "teamOptionSize": "1.24rem",
+                                                "teamOptionSize": "1.35rem",
                                                 "teamOptionColor": "#ffffff",
-                                                "startButtonSize": "1.34rem",
+                                                "startButtonSize": "1.4rem",
                                                 "startButtonColor": "#ff4058",
                                                 "fontMain": "'Exo 2', sans-serif",
                                                 "fontTitle": "'Oswald', sans-serif",
@@ -3414,7 +3426,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "pointsSize": "3rem",
                                                 "pointsColor": "#ffd75e",
                                                 "teamNameFont": "'Exo 2', sans-serif",
-                                                "teamNameSize": "1.23rem",
+                                                "teamNameSize": "1.35rem",
                                                 "teamNameColor": "#ffffff",
                                                 "questionMetaFont": "'Oswald', sans-serif",
                                                 "questionMetaSize": "1.72rem",
@@ -3428,11 +3440,12 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "finTitleColor": "#ff4058",
                                                 "finSubFont": "'Exo 2', sans-serif",
                                                 "finSubColor": "#ffffff",
-                                                "finSubSize": "2rem",
+                                                "finSubSize": "2.1rem",
                                                 "resultsFont": "'Exo 2', sans-serif",
-                                                "resultsSize": "1.32rem",
+                                                "resultsSize": "1.4rem",
                                                 "resultsColor": "#ffffff",
-                                                "underlayNeon": "#51c8ff"
+                                                "underlayNeon": "#51c8ff",
+                                                "teamScoreSize": "1.55rem"
                                     }
                         }
             },
@@ -3443,25 +3456,25 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                         "preview": "https://img.genially.com/67961b32a116fb001568a75e/c8bb5034-f090-482e-a9de-329b8e21ac99.png",
                         "values": {
                                     "titleX": 0,
-                                    "titleY": -325,
-                                    "titleScaleX": 0.92,
-                                    "titleScaleY": 0.92,
+                                    "titleY": -348,
+                                    "titleScaleX": 1.04,
+                                    "titleScaleY": 0.98,
                                     "teamX": 0,
-                                    "teamY": 40,
-                                    "teamScaleX": 1.02,
-                                    "teamScaleY": 1.02,
+                                    "teamY": 18,
+                                    "teamScaleX": 1.1,
+                                    "teamScaleY": 1.1,
                                     "fTitleX": 0,
-                                    "fTitleY": -315,
+                                    "fTitleY": -344,
                                     "fTitleScaleX": 0.84,
                                     "fTitleScaleY": 0.84,
                                     "fCupX": 0,
-                                    "fCupY": -130,
-                                    "fCupScaleX": 0.78,
-                                    "fCupScaleY": 0.78,
+                                    "fCupY": -148,
+                                    "fCupScaleX": 0.82,
+                                    "fCupScaleY": 0.82,
                                     "fBoardX": 0,
-                                    "fBoardY": 155,
-                                    "fBoardScaleX": 1.08,
-                                    "fBoardScaleY": 1.02,
+                                    "fBoardY": 143,
+                                    "fBoardScaleX": 1.16,
+                                    "fBoardScaleY": 1.08,
                                     "startBgUrl": "https://img.genially.com/67961b32a116fb001568a75e/c8bb5034-f090-482e-a9de-329b8e21ac99.png",
                                     "modalBgUrl": "https://img.genially.com/67961b32a116fb001568a75e/cae6367b-4db3-4761-912c-7a5080701a44.png",
                                     "cupImg": "https://img.genially.com/67961b32a116fb001568a75e/2979e9fd-eadc-431c-b28a-7c7c846e83d4.png",
@@ -3501,11 +3514,11 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                     "style": {
                                                 "startFont": "'Comic Neue', cursive",
                                                 "startColor": "#fff7cf",
-                                                "startTitleSize": "3.05rem",
+                                                "startTitleSize": "3.4rem",
                                                 "teamPanelFont": "'Comic Neue', cursive",
-                                                "teamLabelSize": "1.65rem",
+                                                "teamLabelSize": "1.8rem",
                                                 "teamLabelColor": "#fff7cf",
-                                                "teamOptionSize": "1.32rem",
+                                                "teamOptionSize": "1.35rem",
                                                 "teamOptionColor": "#ffffff",
                                                 "startButtonSize": "1.4rem",
                                                 "startButtonColor": "#ffe66d",
@@ -3519,7 +3532,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "pointsSize": "3.1rem",
                                                 "pointsColor": "#ffe66d",
                                                 "teamNameFont": "'Comic Neue', cursive",
-                                                "teamNameSize": "1.3rem",
+                                                "teamNameSize": "1.35rem",
                                                 "teamNameColor": "#ffffff",
                                                 "questionMetaFont": "'Comic Neue', cursive",
                                                 "questionMetaSize": "1.78rem",
@@ -3535,9 +3548,10 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "finSubColor": "#ffffff",
                                                 "finSubSize": "2.1rem",
                                                 "resultsFont": "'Comic Neue', cursive",
-                                                "resultsSize": "1.38rem",
+                                                "resultsSize": "1.4rem",
                                                 "resultsColor": "#ffffff",
-                                                "underlayNeon": "#65d7ff"
+                                                "underlayNeon": "#65d7ff",
+                                                "teamScoreSize": "1.55rem"
                                     }
                         }
             },
@@ -3548,25 +3562,25 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                         "preview": "https://img.genially.com/67961b32a116fb001568a75e/b4363e43-b622-407e-b0fa-8fc6716c0282.png",
                         "values": {
                                     "titleX": 0,
-                                    "titleY": -325,
-                                    "titleScaleX": 0.92,
-                                    "titleScaleY": 0.92,
+                                    "titleY": -348,
+                                    "titleScaleX": 1.04,
+                                    "titleScaleY": 0.98,
                                     "teamX": 0,
-                                    "teamY": 40,
-                                    "teamScaleX": 1.02,
-                                    "teamScaleY": 1.02,
+                                    "teamY": 18,
+                                    "teamScaleX": 1.1,
+                                    "teamScaleY": 1.1,
                                     "fTitleX": 0,
-                                    "fTitleY": -315,
+                                    "fTitleY": -344,
                                     "fTitleScaleX": 0.84,
                                     "fTitleScaleY": 0.84,
                                     "fCupX": 0,
-                                    "fCupY": -130,
-                                    "fCupScaleX": 0.78,
-                                    "fCupScaleY": 0.78,
+                                    "fCupY": -148,
+                                    "fCupScaleX": 0.82,
+                                    "fCupScaleY": 0.82,
                                     "fBoardX": 0,
-                                    "fBoardY": 155,
-                                    "fBoardScaleX": 1.08,
-                                    "fBoardScaleY": 1.02,
+                                    "fBoardY": 143,
+                                    "fBoardScaleX": 1.16,
+                                    "fBoardScaleY": 1.08,
                                     "startBgUrl": "https://img.genially.com/67961b32a116fb001568a75e/b4363e43-b622-407e-b0fa-8fc6716c0282.png",
                                     "modalBgUrl": "https://img.genially.com/67961b32a116fb001568a75e/66fd3c13-ad93-4f69-8a6c-d6076da466f0.png",
                                     "cupImg": "https://img.genially.com/67961b32a116fb001568a75e/2963c53f-d09e-4a69-8515-bbc8ebdf5ba4.png",
@@ -3606,13 +3620,13 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                     "style": {
                                                 "startFont": "'Oswald', sans-serif",
                                                 "startColor": "#eef5ff",
-                                                "startTitleSize": "3rem",
+                                                "startTitleSize": "3.4rem",
                                                 "teamPanelFont": "'Exo 2', sans-serif",
-                                                "teamLabelSize": "1.42rem",
+                                                "teamLabelSize": "1.8rem",
                                                 "teamLabelColor": "#dce9ff",
-                                                "teamOptionSize": "1.2rem",
+                                                "teamOptionSize": "1.35rem",
                                                 "teamOptionColor": "#ffffff",
-                                                "startButtonSize": "1.3rem",
+                                                "startButtonSize": "1.4rem",
                                                 "startButtonColor": "#9ed1ff",
                                                 "fontMain": "'Exo 2', sans-serif",
                                                 "fontTitle": "'Oswald', sans-serif",
@@ -3624,7 +3638,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "pointsSize": "2.95rem",
                                                 "pointsColor": "#f4d98b",
                                                 "teamNameFont": "'Exo 2', sans-serif",
-                                                "teamNameSize": "1.22rem",
+                                                "teamNameSize": "1.35rem",
                                                 "teamNameColor": "#dce9ff",
                                                 "questionMetaFont": "'Oswald', sans-serif",
                                                 "questionMetaSize": "1.6rem",
@@ -3638,11 +3652,12 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                                                 "finTitleColor": "#9ed1ff",
                                                 "finSubFont": "'Exo 2', sans-serif",
                                                 "finSubColor": "#eef5ff",
-                                                "finSubSize": "1.9rem",
+                                                "finSubSize": "2.1rem",
                                                 "resultsFont": "'Exo 2', sans-serif",
-                                                "resultsSize": "1.3rem",
+                                                "resultsSize": "1.4rem",
                                                 "resultsColor": "#eef5ff",
-                                                "underlayNeon": "#6ec8ff"
+                                                "underlayNeon": "#6ec8ff",
+                                                "teamScoreSize": "1.55rem"
                                     }
                         }
             }
@@ -3835,7 +3850,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 style:{...DEFAULT_CONFIG.style,...(incoming.style||{})},
                 sounds:{...DEFAULT_CONFIG.sounds,...(incoming.sounds||{})}
             };
-            merged.projectVersion = 48;
+            merged.projectVersion = 53;
             if (!merged.themePreset) merged.themePreset = '';
             if (!merged.visualBundle) merged.visualBundle = '';
             if (!['image','solid','transparent'].includes(merged.startBgMode)) merged.startBgMode = 'image';
@@ -3883,6 +3898,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             if (!merged.style.teamNameFont) merged.style.teamNameFont = merged.style.fontMain || "'Exo 2', sans-serif";
             if (!merged.style.teamNameSize) merged.style.teamNameSize = '1.2rem';
             if (!merged.style.teamNameColor) merged.style.teamNameColor = merged.style.textColor || '#ffffff';
+            if (!merged.style.teamScoreSize) merged.style.teamScoreSize = '1.55rem';
             merged.teamNames = Array.isArray(merged.teamNames) ? merged.teamNames.slice(0,4) : ['', '', '', ''];
             while(merged.teamNames.length<4) merged.teamNames.push('');
             const baseQuestions = DEFAULT_CONFIG.questions;
@@ -4097,14 +4113,19 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         function syncFinalCupToConfig(){
             const reward=document.getElementById('reward-image');
             if(!reward)return gameConfig.cupImg||'';
-            const live=(reward.currentSrc||reward.getAttribute('src')||reward.src||'').trim();
-            if(live)gameConfig.cupImg=live;
+            // currentSrc может ещё указывать на ПРЕДЫДУЩУЮ картинку, пока новая грузится.
+            // Поэтому сначала берём фактически выбранный атрибут src.
+            const selected=(reward.getAttribute('src')||reward.src||reward.currentSrc||'').trim();
+            if(selected)gameConfig.cupImg=selected;
             return gameConfig.cupImg||'';
         }
 
         function exportProject() {
             syncFinalCupToConfig();
+            const selectedCup=gameConfig.cupImg;
             const clean=normaliseGameConfig(JSON.parse(JSON.stringify(stripQuestionAudioFromConfig(gameConfig))));
+            // Защита от любых миграций/дефолтов: выбранный кубок должен попасть в JSON буквально.
+            if(selectedCup)clean.cupImg=selectedCup;
             const blob=new Blob([JSON.stringify(clean)],{type:'application/json;charset=utf-8'});
             const url=URL.createObjectURL(blob);
             const a=document.createElement('a');
@@ -4227,6 +4248,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             document.getElementById('ed-fin-sub-size').value = parseFloat(gameConfig.style.finSubSize || '1.8');
             document.getElementById('fin-sub-size-value').innerText = parseFloat(gameConfig.style.finSubSize || '1.8').toFixed(1)+' rem';
             document.getElementById('ed-cup-url').value = gameConfig.cupImg;
+            highlightSelectedCup();
             document.getElementById('ed-results-font').value = gameConfig.style.resultsFont || "'Exo 2', sans-serif";
             document.getElementById('ed-results-size').value = parseFloat(gameConfig.style.resultsSize || '1.2');
             document.getElementById('ed-results-color').value = gameConfig.style.resultsColor || '#ffffff';
@@ -4265,6 +4287,8 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             document.getElementById('ed-team-name-size').value = parseFloat(gameConfig.style.teamNameSize || '1');
             document.getElementById('team-name-size-value').innerText = parseFloat(gameConfig.style.teamNameSize || '1').toFixed(1)+' rem';
             document.getElementById('ed-team-name-color').value = gameConfig.style.teamNameColor || '#ffffff';
+            document.getElementById('ed-team-score-size').value = parseFloat(gameConfig.style.teamScoreSize || '1.55');
+            document.getElementById('team-score-size-value').innerText = parseFloat(gameConfig.style.teamScoreSize || '1.55').toFixed(1)+' rem';
             
             document.getElementById('ed-snd-correct').value = gameConfig.sounds.correct;
             document.getElementById('ed-snd-wrong').value = gameConfig.sounds.wrong;
@@ -4413,7 +4437,13 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
 
         function initPresets() { presetLinksStart.forEach(p => { document.getElementById('preset-grid-start').innerHTML += `<div class="preset-item" style="background-image: url('${p.url}')" onclick="setPreset('start', this, '${p.url}')"><div class="preset-label">${p.name}</div></div>`; }); presetLinksModal.forEach(p => { document.getElementById('preset-grid-modal').innerHTML += `<div class="preset-item" style="background-image: url('${p.url}')" onclick="setPreset('modal', this, '${p.url}')"><div class="preset-label">${p.name}</div></div>`; }); }
         function initCupPresets() { presetLinksCups.forEach(p => { document.getElementById('preset-grid-cups').innerHTML += `<div class="preset-item preset-item-cup" style="background-image: url('${p.url}')" onclick="setCupPreset(this, '${p.url}')"><div class="preset-label">${p.name}</div></div>`; }); }
-        function setCupPreset(btn, url) { document.querySelectorAll('.preset-item-cup').forEach(el => el.classList.remove('active')); btn.classList.add('active'); updateCup(url); document.getElementById('ed-cup-url').value = url; }
+        function highlightSelectedCup(){
+            document.querySelectorAll('.preset-item-cup').forEach((el,i)=>{
+                const p=presetLinksCups[i];
+                el.classList.toggle('active',!!p && p.url===gameConfig.cupImg);
+            });
+        }
+        function setCupPreset(btn, url) { document.querySelectorAll('.preset-item-cup').forEach(el => el.classList.remove('active')); btn.classList.add('active'); updateCup(url); document.getElementById('ed-cup-url').value = url; saveToLocalStorage(true); scheduleHistoryCapture(); }
         
 
         function renderPresetCards() {
@@ -4627,13 +4657,21 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         }
         
         function applyConfigStyles() {
-            const r = document.documentElement.style; r.setProperty('--start-font', gameConfig.style.startFont); r.setProperty('--start-color', gameConfig.style.startColor); r.setProperty('--start-title-size', gameConfig.style.startTitleSize||'3rem'); r.setProperty('--fin-title-font', gameConfig.style.finTitleFont); r.setProperty('--fin-title-color', gameConfig.style.finTitleColor); r.setProperty('--fin-sub-font', gameConfig.style.finSubFont); r.setProperty('--fin-sub-color', gameConfig.style.finSubColor); r.setProperty('--fin-sub-size', gameConfig.style.finSubSize||'1.8rem'); r.setProperty('--team-panel-font', gameConfig.style.teamPanelFont||gameConfig.style.startFont); r.setProperty('--team-label-size', gameConfig.style.teamLabelSize||'1.2rem'); r.setProperty('--team-label-color', gameConfig.style.teamLabelColor||gameConfig.style.startColor); r.setProperty('--team-option-size', gameConfig.style.teamOptionSize||'1.1rem'); r.setProperty('--team-option-color', gameConfig.style.teamOptionColor||'#ffffff'); r.setProperty('--start-button-size', gameConfig.style.startButtonSize||'1.1rem'); r.setProperty('--start-button-color', gameConfig.style.startButtonColor||'#ffffff'); r.setProperty('--team-choice-bg', gameConfig.style.teamChoiceBg||hexToRgba(gameConfig.teamChoiceBgColor||'#000000', gameConfig.teamChoiceBgOpacity??65)); r.setProperty('--results-font', gameConfig.style.resultsFont||gameConfig.style.fontMain); r.setProperty('--results-size', gameConfig.style.resultsSize||'1.2rem'); r.setProperty('--results-color', gameConfig.style.resultsColor||gameConfig.style.textColor); r.setProperty('--font-main', gameConfig.style.fontMain); r.setProperty('--font-title', gameConfig.style.fontTitle); r.setProperty('--text-color', gameConfig.style.textColor); r.setProperty('--title-color', gameConfig.style.titleColor); r.setProperty('--base-font-size', gameConfig.style.baseFontSize); r.setProperty('--title-font-scale', gameConfig.style.titleFontScale); r.setProperty('--points-font', gameConfig.style.pointsFont||gameConfig.style.fontTitle); r.setProperty('--points-size', gameConfig.style.pointsSize||'2.4rem'); r.setProperty('--points-color', gameConfig.style.pointsColor||'#ffd700'); r.setProperty('--team-name-font', gameConfig.style.teamNameFont||gameConfig.style.fontMain); r.setProperty('--team-name-size', gameConfig.style.teamNameSize||'1.2rem'); r.setProperty('--team-name-color', gameConfig.style.teamNameColor||gameConfig.style.textColor); r.setProperty('--question-meta-font', gameConfig.style.questionMetaFont||gameConfig.style.fontTitle); r.setProperty('--question-meta-size', gameConfig.style.questionMetaSize||'1.8rem'); r.setProperty('--question-meta-color', gameConfig.style.questionMetaColor||'#ffd700'); r.setProperty('--answer-font', gameConfig.style.answerFont||gameConfig.style.fontMain); r.setProperty('--answer-size', gameConfig.style.answerSize||'1.8rem'); r.setProperty('--answer-color', gameConfig.style.answerColor||gameConfig.style.textColor); r.setProperty('--answer-bg', gameConfig.style.answerBg||hexToRgba(gameConfig.answerBgColor||'#000000', gameConfig.answerBgOpacity??50)); r.setProperty('--correct-answer-color', gameConfig.style.correctAnswerColor||'#baffc9'); r.setProperty('--correct-answer-size', gameConfig.style.correctAnswerSize||'1.05rem'); r.setProperty('--correct-answer-bg', gameConfig.style.correctAnswerBg||hexToRgba(gameConfig.correctAnswerBgColor||'#07291f', gameConfig.correctAnswerBgOpacity??90)); r.setProperty('--bg-start-img', gameConfig.style.bgStartImg); r.setProperty('--start-bg-base', startBgBaseCss()); r.setProperty('--start-bg-image', gameConfig.startBgMode==='image'?gameConfig.style.bgStartImg:'none'); r.setProperty('--start-bg-dim', (gameConfig.startBgMode==='transparent'?0:Math.max(0,Math.min(80,Number(gameConfig.startBgDim||0)))/100)); r.setProperty('--start-bg-blur', (gameConfig.startBgMode==='image'?Math.max(0,Math.min(20,Number(gameConfig.startBgBlur||0))):0)+'px'); r.setProperty('--bg-game-board', gameConfig.style.bgGameBoard); r.setProperty('--bg-modal-img', gameConfig.style.bgModalImg); r.setProperty('--modal-overlay-opacity', gameConfig.style.modalOverlayOpacity); r.setProperty('--modal-box-bg', gameConfig.style.modalBoxBg); r.setProperty('--underlay-bg', gameConfig.style.underlayBg); r.setProperty('--underlay-neon', gameConfig.style.underlayNeon);
+            const r = document.documentElement.style; r.setProperty('--start-font', gameConfig.style.startFont); r.setProperty('--start-color', gameConfig.style.startColor); r.setProperty('--start-title-size', gameConfig.style.startTitleSize||'3rem'); r.setProperty('--fin-title-font', gameConfig.style.finTitleFont); r.setProperty('--fin-title-color', gameConfig.style.finTitleColor); r.setProperty('--fin-sub-font', gameConfig.style.finSubFont); r.setProperty('--fin-sub-color', gameConfig.style.finSubColor); r.setProperty('--fin-sub-size', gameConfig.style.finSubSize||'1.8rem'); r.setProperty('--team-panel-font', gameConfig.style.teamPanelFont||gameConfig.style.startFont); r.setProperty('--team-label-size', gameConfig.style.teamLabelSize||'1.2rem'); r.setProperty('--team-label-color', gameConfig.style.teamLabelColor||gameConfig.style.startColor); r.setProperty('--team-option-size', gameConfig.style.teamOptionSize||'1.1rem'); r.setProperty('--team-option-color', gameConfig.style.teamOptionColor||'#ffffff'); r.setProperty('--start-button-size', gameConfig.style.startButtonSize||'1.1rem'); r.setProperty('--start-button-color', gameConfig.style.startButtonColor||'#ffffff'); r.setProperty('--team-choice-bg', gameConfig.style.teamChoiceBg||hexToRgba(gameConfig.teamChoiceBgColor||'#000000', gameConfig.teamChoiceBgOpacity??65)); r.setProperty('--results-font', gameConfig.style.resultsFont||gameConfig.style.fontMain); r.setProperty('--results-size', gameConfig.style.resultsSize||'1.2rem'); r.setProperty('--results-color', gameConfig.style.resultsColor||gameConfig.style.textColor); r.setProperty('--font-main', gameConfig.style.fontMain); r.setProperty('--font-title', gameConfig.style.fontTitle); r.setProperty('--text-color', gameConfig.style.textColor); r.setProperty('--title-color', gameConfig.style.titleColor); r.setProperty('--base-font-size', gameConfig.style.baseFontSize); r.setProperty('--title-font-scale', gameConfig.style.titleFontScale); r.setProperty('--points-font', gameConfig.style.pointsFont||gameConfig.style.fontTitle); r.setProperty('--points-size', gameConfig.style.pointsSize||'2.4rem'); r.setProperty('--points-color', gameConfig.style.pointsColor||'#ffd700'); r.setProperty('--team-name-font', gameConfig.style.teamNameFont||gameConfig.style.fontMain); r.setProperty('--team-name-size', gameConfig.style.teamNameSize||'1.2rem'); r.setProperty('--team-name-color', gameConfig.style.teamNameColor||gameConfig.style.textColor); r.setProperty('--team-score-size', gameConfig.style.teamScoreSize||'1.55rem'); r.setProperty('--question-meta-font', gameConfig.style.questionMetaFont||gameConfig.style.fontTitle); r.setProperty('--question-meta-size', gameConfig.style.questionMetaSize||'1.8rem'); r.setProperty('--question-meta-color', gameConfig.style.questionMetaColor||'#ffd700'); r.setProperty('--answer-font', gameConfig.style.answerFont||gameConfig.style.fontMain); r.setProperty('--answer-size', gameConfig.style.answerSize||'1.8rem'); r.setProperty('--answer-color', gameConfig.style.answerColor||gameConfig.style.textColor); r.setProperty('--answer-bg', gameConfig.style.answerBg||hexToRgba(gameConfig.answerBgColor||'#000000', gameConfig.answerBgOpacity??50)); r.setProperty('--correct-answer-color', gameConfig.style.correctAnswerColor||'#baffc9'); r.setProperty('--correct-answer-size', gameConfig.style.correctAnswerSize||'1.05rem'); r.setProperty('--correct-answer-bg', gameConfig.style.correctAnswerBg||hexToRgba(gameConfig.correctAnswerBgColor||'#07291f', gameConfig.correctAnswerBgOpacity??90)); r.setProperty('--bg-start-img', gameConfig.style.bgStartImg); r.setProperty('--start-bg-base', startBgBaseCss()); r.setProperty('--start-bg-image', gameConfig.startBgMode==='image'?gameConfig.style.bgStartImg:'none'); r.setProperty('--start-bg-dim', (gameConfig.startBgMode==='transparent'?0:Math.max(0,Math.min(80,Number(gameConfig.startBgDim||0)))/100)); r.setProperty('--start-bg-blur', (gameConfig.startBgMode==='image'?Math.max(0,Math.min(20,Number(gameConfig.startBgBlur||0))):0)+'px'); r.setProperty('--bg-game-board', gameConfig.style.bgGameBoard); r.setProperty('--bg-modal-img', gameConfig.style.bgModalImg); r.setProperty('--modal-overlay-opacity', gameConfig.style.modalOverlayOpacity); r.setProperty('--modal-box-bg', gameConfig.style.modalBoxBg); r.setProperty('--underlay-bg', gameConfig.style.underlayBg); r.setProperty('--underlay-neon', gameConfig.style.underlayNeon);
             const titleBox=document.getElementById('drag-title-container'); if(titleBox)titleBox.classList.toggle('title-no-frame',gameConfig.titleFrame===false);
         }
         
         function updatePoints() { for(let i=0; i<5; i++) { gameConfig.points[i] = document.getElementById(`ed-pt-${i}`).value; } buildBoard(); renderQuestionsForms(); }
         function updatePointsStyles() { gameConfig.style.pointsFont=document.getElementById('ed-points-font').value; gameConfig.style.pointsSize=document.getElementById('ed-points-size').value+'rem'; gameConfig.style.pointsColor=document.getElementById('ed-points-color').value; applyConfigStyles(); }
-        function updateTeamNameStyles() { gameConfig.style.teamNameFont=document.getElementById('ed-team-name-font').value; gameConfig.style.teamNameSize=document.getElementById('ed-team-name-size').value+'rem'; gameConfig.style.teamNameColor=document.getElementById('ed-team-name-color').value; applyConfigStyles(); }
+        function updateTeamNameStyles() {
+            gameConfig.style.teamNameFont=document.getElementById('ed-team-name-font').value;
+            gameConfig.style.teamNameSize=document.getElementById('ed-team-name-size').value+'rem';
+            gameConfig.style.teamNameColor=document.getElementById('ed-team-name-color').value;
+            const scoreSize=document.getElementById('ed-team-score-size');
+            if(scoreSize)gameConfig.style.teamScoreSize=scoreSize.value+'rem';
+            applyConfigStyles();
+            buildTeams();
+        }
         function updateFonts() { gameConfig.style.fontMain = document.getElementById('ed-font-main').value; gameConfig.style.fontTitle = document.getElementById('ed-font-title').value; gameConfig.style.textColor = document.getElementById('ed-text-color').value; gameConfig.style.titleColor = document.getElementById('ed-title-color').value; gameConfig.style.baseFontSize = document.getElementById('ed-text-size').value + 'rem'; gameConfig.style.titleFontScale = document.getElementById('ed-title-size').value; applyConfigStyles(); }
         function updateQuestionMetaStyles() { gameConfig.style.questionMetaFont = document.getElementById('ed-question-meta-font').value; gameConfig.style.questionMetaColor = document.getElementById('ed-question-meta-color').value; gameConfig.style.questionMetaSize = document.getElementById('ed-question-meta-size').value + 'rem'; applyConfigStyles(); }
         function updateAnswerStyles() { gameConfig.style.answerFont = document.getElementById('ed-answer-font').value; gameConfig.style.answerColor = document.getElementById('ed-answer-color').value; gameConfig.style.answerSize = document.getElementById('ed-answer-size').value + 'rem'; gameConfig.answerBgColor = document.getElementById('ed-answer-bg-color').value; gameConfig.answerBgOpacity = document.getElementById('ed-answer-bg-opacity').value; gameConfig.style.answerBg = hexToRgba(gameConfig.answerBgColor, gameConfig.answerBgOpacity); applyConfigStyles(); }
@@ -5271,7 +5309,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         async function buildPlayerStateForExport(){
             syncFinalCupToConfig();
             const state=JSON.parse(JSON.stringify(gameConfig));
-            state.projectVersion=52;
+            state.projectVersion=53;
             delete state.bulkMode; delete state.bulkText;
             delete state.categoryBulkMode; delete state.categoryBulkText;
             delete state.questionEntryMode; delete state.forceExportWithErrors;
@@ -5311,7 +5349,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 '--base-font-size: ' + gameConfig.style.baseFontSize + '; --title-font-scale: ' + gameConfig.style.titleFontScale + ';\n' +
                 '--question-meta-font: ' + (gameConfig.style.questionMetaFont||gameConfig.style.fontTitle) + '; --question-meta-size: ' + (gameConfig.style.questionMetaSize||'1.8rem') + '; --question-meta-color: ' + (gameConfig.style.questionMetaColor||'#ffd700') + ';\n' +
                 '--answer-font: ' + (gameConfig.style.answerFont||gameConfig.style.fontMain) + '; --answer-size: ' + (gameConfig.style.answerSize||'1.8rem') + '; --answer-color: ' + (gameConfig.style.answerColor||gameConfig.style.textColor) + '; --answer-bg: ' + (gameConfig.style.answerBg||hexToRgba(gameConfig.answerBgColor||'#000000',gameConfig.answerBgOpacity??50)) + '; --correct-answer-color:' + (gameConfig.style.correctAnswerColor||'#baffc9') + '; --correct-answer-size:' + (gameConfig.style.correctAnswerSize||'1.05rem') + '; --correct-answer-bg:' + (gameConfig.style.correctAnswerBg||hexToRgba(gameConfig.correctAnswerBgColor||'#07291f',gameConfig.correctAnswerBgOpacity??90)) + ';\n' +
-                '--points-color: ' + (gameConfig.style.pointsColor||'#ffd700') + '; --points-font: ' + (gameConfig.style.pointsFont||gameConfig.style.fontTitle) + '; --points-size: ' + (gameConfig.style.pointsSize||'2.4rem') + '; --team-name-font: ' + (gameConfig.style.teamNameFont||gameConfig.style.fontMain) + '; --team-name-size: ' + (gameConfig.style.teamNameSize||'1.2rem') + '; --team-name-color: ' + (gameConfig.style.teamNameColor||gameConfig.style.textColor) + '; --correct-color: #00ff00; --wrong-color: #ff0044; --neon-intensity: 15px; --neon-border: 2px;\n' +
+                '--points-color: ' + (gameConfig.style.pointsColor||'#ffd700') + '; --points-font: ' + (gameConfig.style.pointsFont||gameConfig.style.fontTitle) + '; --points-size: ' + (gameConfig.style.pointsSize||'2.4rem') + '; --team-name-font: ' + (gameConfig.style.teamNameFont||gameConfig.style.fontMain) + '; --team-name-size: ' + (gameConfig.style.teamNameSize||'1.2rem') + '; --team-name-color: ' + (gameConfig.style.teamNameColor||gameConfig.style.textColor) + '; --team-score-size: ' + (gameConfig.style.teamScoreSize||'1.55rem') + '; --correct-color: #00ff00; --wrong-color: #ff0044; --neon-intensity: 15px; --neon-border: 2px;\n' +
                 '--bg-start-img: ' + gameConfig.style.bgStartImg + '; --start-bg-base: ' + startBgBaseCss() + '; --start-bg-image: ' + (gameConfig.startBgMode==='image'?gameConfig.style.bgStartImg:'none') + '; --start-bg-dim: ' + (gameConfig.startBgMode==='transparent'?0:Math.max(0,Math.min(80,Number(gameConfig.startBgDim||0)))/100) + '; --start-bg-blur: ' + (gameConfig.startBgMode==='image'?Math.max(0,Math.min(20,Number(gameConfig.startBgBlur||0))):0) + 'px; --bg-game-board: ' + gameConfig.style.bgGameBoard + ';\n' +
                 '--bg-modal-img: ' + gameConfig.style.bgModalImg + '; --modal-overlay-opacity: ' + gameConfig.style.modalOverlayOpacity + ';\n' +
                 '--modal-box-bg: ' + gameConfig.style.modalBoxBg + '; --underlay-bg: ' + gameConfig.style.underlayBg + '; --underlay-neon: ' + gameConfig.style.underlayNeon + ';\n' +
@@ -5344,12 +5382,12 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 '.btn-start { font-family: var(--team-panel-font); font-size: var(--start-button-size); padding: 12px 30px; background: transparent; color: var(--start-button-color); border: 2px solid var(--start-button-color); border-radius: 8px; cursor: pointer; width: 100%; text-transform: uppercase;}\n' +
                 '.btn-start:hover { background: #fff; color: #000; box-shadow: 0 0 var(--neon-intensity) #fff; }\n' +
                 '#game-screen { display: none; width: 100%; height: 100%; flex-direction: column; padding: 1.5cqh 1.5cqw; position: relative; background: var(--bg-game-board); }\n' +
-                '#jeopardy-board { display: grid; gap: 1cqmin; flex-grow: 1; margin: 1.5cqh 0; min-height: 0; }\n' +
+                '#jeopardy-board { display:grid; gap:.78cqmin; flex-grow:1; margin:.7cqh 0 .55cqh; min-height:0; }\n' +
                 '.category-cell { background: var(--col-color); color: var(--title-color); border-radius: 8px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 5px; font-family: var(--font-title); font-size: calc(2.2cqmin * var(--title-font-scale)); font-weight: bold; border: var(--neon-border) solid rgba(255,255,255,0.3); }\n' +
                 '.question-cell { background: var(--col-color-transparent); border: var(--neon-border) solid var(--col-color); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: var(--points-font); font-size: var(--points-size); font-weight: 900; color: var(--points-color); cursor: pointer; transition: all 0.2s; }\n' +
                 '.question-cell:hover { background: var(--col-color); box-shadow: 0 0 var(--neon-intensity) var(--col-color); color: #fff; }\n' +
                 '.question-cell.disabled { opacity: 0.15; pointer-events: none; }\n' +
-                '#bottom-bar { display:flex; justify-content:space-between; align-items:center; height:12.5cqh; min-height:76px; max-height:112px; gap:16px; padding:8px 18px; margin-top:5px;}\n' +
+                '#bottom-bar { display:flex; justify-content:space-between; align-items:center; height:14.5cqh; min-height:88px; max-height:132px; gap:16px; padding:8px 18px; margin-top:3px;}\n' +
                 '#teams-panel { display:flex; justify-content:space-evenly; align-items:stretch; height:100%; flex-grow:1; gap:10px; min-width:0; }\n' +
                 '.game-controls { display: flex; gap: 10px; z-index: 250; }\n' +
                 '.btn-control { background:rgba(0,0,0,.6); color:var(--text-color); border:1px solid #fff; padding:13px 22px; min-height:52px; border-radius:9px; cursor:pointer; font-family:var(--font-main); font-size:1.25rem; font-weight:800; transition:.3s; backdrop-filter:blur(5px); white-space:nowrap;}\n' +
@@ -5362,7 +5400,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 '.team-avatar { width:min(54px,7.2cqh); height:min(54px,7.2cqh); border-radius:50%; background-color:#222; border:2px solid #fff; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:min(1.65rem,4cqh); flex:0 0 auto; }\n' +
                 '.team-avatar img { width: 100%; height: 100%; object-fit: cover; }\n' +
                 '.team-info { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:4px; min-width:0; flex:1; }\n' +
-                '.team-score { font-family:var(--font-title); font-size:min(1.35rem,3.8cqh); line-height:1; font-weight:900; color:var(--points-color); min-width:56px; padding:4px 12px; border-radius:9px; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.18); text-align:center; }\n' +
+                '.team-score { font-family:var(--font-title); font-size:var(--team-score-size); line-height:1; font-weight:900; color:var(--points-color); min-width:64px; padding:5px 14px; border-radius:9px; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.18); text-align:center; }\n' +
                 '#question-modal { position: absolute; inset: 0; display: none; justify-content: center; align-items: center; z-index: 200; background-image: var(--bg-modal-img); background-size: cover; flex-direction: column; padding:20px 0; box-sizing:border-box; }\n' +
                 '#question-modal::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,var(--modal-overlay-opacity)); }\n' +
                 '.modal-content { background: var(--modal-box-bg); border: var(--neon-border) solid var(--col-color, #fff); border-radius: 15px; padding: min(40px, 4cqmin); width: 90%; max-width: 800px; max-height:100%; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; text-align:center; box-shadow:0 0 30px var(--col-color, #0ff); position:relative; z-index:1; }\n' +
