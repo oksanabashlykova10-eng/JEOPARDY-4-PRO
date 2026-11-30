@@ -17,7 +17,7 @@
             document.head.appendChild(__jpGuard);
         }
     </script>
-    <!-- Project version 53: stable Genially export + cup/score/layout polish -->
+    <!-- Project version 55: stable Genially export + online HTML + offline HTML -->
     
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Caveat:wght@600&family=Comic+Neue:wght@700&family=Courier+Prime:wght@700&family=Exo+2:wght@400;700&family=Montserrat:wght@600&family=Orbitron:wght@500;900&family=Oswald:wght@500&family=Playfair+Display:wght@600&family=Roboto:wght@500&family=MedievalSharp&display=swap" rel="stylesheet">
     
@@ -223,6 +223,9 @@
         .export-success-title { font-family:'Orbitron',sans-serif; color:#7dffe7; font-weight:900; font-size:1.08rem; margin-bottom:7px; }
         .export-success-text { color:#d7e5ee; font-size:.86rem; line-height:1.45; margin-bottom:14px; }
         .export-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+        #btn-copy-generated-again { grid-column:1 / -1; }
+        #btn-download-generated-html-online { border-color:#38d9ff; color:#c9f7ff; }
+        #btn-download-generated-html-offline { border-color:#ffd45c; color:#fff0a8; }
         .export-actions button { min-height:44px; border-radius:9px; cursor:pointer; font-weight:900; border:1px solid #32ffd2; background:#080b15; color:#bffff4; }
         .export-actions button:hover { box-shadow:0 0 12px rgba(50,255,210,.35); transform:translateY(-1px); }
         .optimization-status { min-height:18px; margin-top:7px; font-size:.76rem; line-height:1.35; color:#77f7b1; font-weight:700; }
@@ -1539,7 +1542,8 @@
                         <div class="export-success-text" id="export-success-text">Теперь вставьте код в Genially.</div>
                         <div class="export-actions">
                             <button type="button" id="btn-copy-generated-again" onclick="copyGeneratedGameCode()">📋 Скопировать ещё раз</button>
-                            <button type="button" id="btn-download-generated-html" onclick="downloadGeneratedGameHTML()">⬇ Скачать HTML</button>
+                            <button type="button" id="btn-download-generated-html-online" onclick="downloadGeneratedGameHTML()">🌐 HTML (ОНЛАЙН)</button>
+                            <button type="button" id="btn-download-generated-html-offline" onclick="downloadGeneratedOfflineHTML()">📦 HTML (ОФЛАЙН)</button>
                         </div>
                     </div>
                 </div>
@@ -1763,7 +1767,7 @@
         }
         
         let gameConfig = {
-            projectVersion: 53, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
+            projectVersion: 55, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
             cols: 5, rows: 5,
             titleX: 0, titleY: -220, titleScaleX: 0.7, titleScaleY: 0.7, 
             teamX: 0, teamY: 100, teamScaleX: 0.75, teamScaleY: 0.75, 
@@ -1837,13 +1841,13 @@
             ko:{teamLabel:'팀 수:',t2:'2팀',t3:'3팀',t4:'4팀',btnStart:'시작',finTitle:'{team} 승리!',finSub:'축하합니다!',resultsLabel:'결과'}
         };
         const EXPORT_ACTION_I18N = {
-            ru:{prepare:'🚀 СГЕНЕРИРОВАТЬ И СКОПИРОВАТЬ КОД',ready:'Код игры скопирован',readyText:'Теперь вставьте код в Genially.',retry:'📋 Скопировать ещё раз',download:'⬇ Скачать HTML',retryHint:'⚠️ Не удалось скопировать. Нажмите «Скопировать ещё раз».'},
-            en:{prepare:'🚀 GENERATE AND COPY CODE',ready:'Game code copied',readyText:'Now paste the code into Genially.',retry:'📋 Copy again',download:'⬇ Download HTML',retryHint:'⚠️ Could not copy. Click “Copy again”.'},
-            de:{prepare:'🚀 CODE ERSTELLEN UND KOPIEREN',ready:'Spielcode kopiert',readyText:'Fügen Sie den Code jetzt in Genially ein.',retry:'📋 Erneut kopieren',download:'⬇ HTML herunterladen',retryHint:'⚠️ Kopieren fehlgeschlagen. Klicken Sie auf „Erneut kopieren“.'},
-            es:{prepare:'🚀 GENERAR Y COPIAR CÓDIGO',ready:'Código del juego copiado',readyText:'Ahora pega el código en Genially.',retry:'📋 Copiar de nuevo',download:'⬇ Descargar HTML',retryHint:'⚠️ No se pudo copiar. Pulsa «Copiar de nuevo».'},
-            kk:{prepare:'🚀 КОДТЫ ЖАСАУ ЖӘНЕ КӨШІРУ',ready:'Ойын коды көшірілді',readyText:'Енді кодты Genially-ге енгізіңіз.',retry:'📋 Қайта көшіру',download:'⬇ HTML жүктеу',retryHint:'⚠️ Көшіру мүмкін болмады. «Қайта көшіру» түймесін басыңыз.'},
-            zh:{prepare:'🚀 生成并复制代码',ready:'游戏代码已复制',readyText:'现在将代码粘贴到 Genially 中。',retry:'📋 再次复制',download:'⬇ 下载 HTML',retryHint:'⚠️ 复制失败。请点击“再次复制”。'},
-            ko:{prepare:'🚀 코드 생성 및 복사',ready:'게임 코드가 복사되었습니다',readyText:'이제 코드를 Genially에 붙여 넣으세요.',retry:'📋 다시 복사',download:'⬇ HTML 다운로드',retryHint:'⚠️ 복사하지 못했습니다. “다시 복사”를 누르세요.'}
+            ru:{prepare:'🚀 СГЕНЕРИРОВАТЬ И СКОПИРОВАТЬ КОД',ready:'Код игры скопирован',readyText:'Теперь вставьте код в Genially.',retry:'📋 Скопировать ещё раз',downloadOnline:'🌐 HTML (ОНЛАЙН)',downloadOffline:'📦 HTML (ОФЛАЙН)',retryHint:'⚠️ Не удалось скопировать. Нажмите «Скопировать ещё раз».'},
+            en:{prepare:'🚀 GENERATE AND COPY CODE',ready:'Game code copied',readyText:'Now paste the code into Genially.',retry:'📋 Copy again',downloadOnline:'🌐 HTML (ONLINE)',downloadOffline:'📦 HTML (OFFLINE)',retryHint:'⚠️ Could not copy. Click “Copy again”.'},
+            de:{prepare:'🚀 CODE ERSTELLEN UND KOPIEREN',ready:'Spielcode kopiert',readyText:'Fügen Sie den Code jetzt in Genially ein.',retry:'📋 Erneut kopieren',downloadOnline:'🌐 HTML (ONLINE)',downloadOffline:'📦 HTML (OFFLINE)',retryHint:'⚠️ Kopieren fehlgeschlagen. Klicken Sie auf „Erneut kopieren“.'},
+            es:{prepare:'🚀 GENERAR Y COPIAR CÓDIGO',ready:'Código del juego copiado',readyText:'Ahora pega el código en Genially.',retry:'📋 Copiar de nuevo',downloadOnline:'🌐 HTML (ONLINE)',downloadOffline:'📦 HTML (OFFLINE)',retryHint:'⚠️ No se pudo copiar. Pulsa «Copiar de nuevo».'},
+            kk:{prepare:'🚀 КОДТЫ ЖАСАУ ЖӘНЕ КӨШІРУ',ready:'Ойын коды көшірілді',readyText:'Енді кодты Genially-ге енгізіңіз.',retry:'📋 Қайта көшіру',downloadOnline:'🌐 HTML (ОНЛАЙН)',downloadOffline:'📦 HTML (ОФЛАЙН)',retryHint:'⚠️ Көшіру мүмкін болмады. «Қайта көшіру» түймесін басыңыз.'},
+            zh:{prepare:'🚀 生成并复制代码',ready:'游戏代码已复制',readyText:'现在将代码粘贴到 Genially 中。',retry:'📋 再次复制',downloadOnline:'🌐 HTML（在线）',downloadOffline:'📦 HTML（离线）',retryHint:'⚠️ 复制失败。请点击“再次复制”。'},
+            ko:{prepare:'🚀 코드 생성 및 복사',ready:'게임 코드가 복사되었습니다',readyText:'이제 코드를 Genially에 붙여 넣으세요.',retry:'📋 다시 복사',downloadOnline:'🌐 HTML (온라인)',downloadOffline:'📦 HTML (오프라인)',retryHint:'⚠️ 복사하지 못했습니다. “다시 복사”를 누르세요.'}
         };
         function exportActionText(){return EXPORT_ACTION_I18N[(gameConfig&&gameConfig.lang)||'ru']||EXPORT_ACTION_I18N.en;}
 
@@ -2337,7 +2341,8 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             const exTitle=document.getElementById('export-success-title');if(exTitle)exTitle.innerText=ex.ready;
             const exText=document.getElementById('export-success-text');if(exText)exText.innerText=ex.readyText;
             const exRetry=document.getElementById('btn-copy-generated-again');if(exRetry)exRetry.innerText=ex.retry;
-            const exDl=document.getElementById('btn-download-generated-html');if(exDl)exDl.innerText=ex.download;
+            const exDlOnline=document.getElementById('btn-download-generated-html-online');if(exDlOnline)exDlOnline.innerText=ex.downloadOnline;
+            const exDlOffline=document.getElementById('btn-download-generated-html-offline');if(exDlOffline)exDlOffline.innerText=ex.downloadOffline;
             const ph=PANE_HEADINGS[lang]||PANE_HEADINGS.en; Object.entries(ph).forEach(([id,arr])=>{document.querySelectorAll('#'+id+' > h3').forEach((h,i)=>{if(arr[i])h.innerText=arr[i];});});
             const ss=START_STYLE_I18N[lang]||START_STYLE_I18N.en;
             const startStyleIds={'main-underlay-color-label':ss.mainBg,'main-underlay-opacity-label':ss.mainOpacity,'team-choice-bg-color-label':ss.choiceBg,'team-choice-bg-opacity-label':ss.choiceOpacity,'underlay-neon-label':ss.neon};
@@ -3850,7 +3855,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 style:{...DEFAULT_CONFIG.style,...(incoming.style||{})},
                 sounds:{...DEFAULT_CONFIG.sounds,...(incoming.sounds||{})}
             };
-            merged.projectVersion = 53;
+            merged.projectVersion = 55;
             if (!merged.themePreset) merged.themePreset = '';
             if (!merged.visualBundle) merged.visualBundle = '';
             if (!['image','solid','transparent'].includes(merged.startBgMode)) merged.startBgMode = 'image';
@@ -5273,6 +5278,9 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
 
         let lastGeneratedIframeCode = '';
         let lastGeneratedFullHTML = '';
+        let lastGeneratedOfflineAssetUrls = [];
+        let lastGeneratedOfflineLatex = false;
+        const offlineAssetCache = new Map();
         function copyPlainTextNoPrompt(text) {
             const ta = document.createElement('textarea');
             ta.value = String(text || '');
@@ -5289,12 +5297,127 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         function copyGeneratedGameCode() {
             if(!lastGeneratedIframeCode)return; const ok=copyPlainTextNoPrompt(lastGeneratedIframeCode); showGeneratedCopyState(ok); const ex=exportActionText(); showSaveStatus(ok?'✅ '+ex.ready:ex.retryHint,ok?'#38ff78':'#ffb000');
         }
+        function offlineDownloadText(){
+            const lang=(gameConfig&&gameConfig.lang)||'ru';
+            const d={
+                ru:{building:'📦 Подготовка полностью офлайн HTML…',asset:'Встраивание ресурсов',failTitle:'Не удалось создать полностью офлайн HTML',fail:'Некоторые внешние ресурсы запрещают встраивание. Загрузите эти изображения/файлы в редактор с компьютера и повторите экспорт.',latexTitle:'Офлайн HTML создан',latex:'LaTeX был включён. Для полной автономности MathJax отключён в офлайн-копии, поэтому формулы будут показаны как исходный LaTeX-текст.',done:'✅ Офлайн HTML готов: внешние изображения встроены в файл.'},
+                en:{building:'📦 Building fully offline HTML…',asset:'Embedding resources',failTitle:'Could not create a fully offline HTML',fail:'Some external resources block embedding. Upload those images/files from your computer and export again.',latexTitle:'Offline HTML created',latex:'LaTeX was enabled. For full offline use MathJax is disabled in the offline copy, so formulas will be shown as raw LaTeX text.',done:'✅ Offline HTML ready: external images are embedded.'},
+                de:{building:'📦 Vollständig offline HTML wird erstellt…',asset:'Ressourcen werden eingebettet',failTitle:'Vollständig offline HTML konnte nicht erstellt werden',fail:'Einige externe Ressourcen verhindern das Einbetten. Laden Sie diese Dateien vom Computer hoch und exportieren Sie erneut.',latexTitle:'Offline-HTML erstellt',latex:'LaTeX war aktiviert. Für vollständigen Offline-Betrieb ist MathJax in der Offline-Kopie deaktiviert; Formeln erscheinen als LaTeX-Text.',done:'✅ Offline-HTML ist fertig.'},
+                es:{building:'📦 Preparando HTML totalmente sin conexión…',asset:'Integrando recursos',failTitle:'No se pudo crear un HTML totalmente sin conexión',fail:'Algunos recursos externos impiden su integración. Cárgalos desde el ordenador y vuelve a exportar.',latexTitle:'HTML sin conexión creado',latex:'LaTeX estaba activado. Para uso totalmente sin conexión, MathJax se desactiva y las fórmulas se mostrarán como texto LaTeX.',done:'✅ HTML sin conexión listo.'},
+                kk:{building:'📦 Толық офлайн HTML дайындалуда…',asset:'Ресурстар енгізілуде',failTitle:'Толық офлайн HTML жасау мүмкін болмады',fail:'Кейбір сыртқы ресурстар енгізуге тыйым салады. Оларды компьютерден жүктеп, қайта экспорттаңыз.',latexTitle:'Офлайн HTML дайын',latex:'LaTeX қосулы болды. Толық офлайн жұмыс үшін MathJax өшірілді, формулалар LaTeX мәтіні ретінде көрсетіледі.',done:'✅ Офлайн HTML дайын.'},
+                zh:{building:'📦 正在生成完全离线 HTML…',asset:'正在嵌入资源',failTitle:'无法生成完全离线 HTML',fail:'某些外部资源禁止嵌入。请从电脑上传这些图片/文件后重新导出。',latexTitle:'离线 HTML 已生成',latex:'已启用 LaTeX。为保证完全离线，离线副本中已关闭 MathJax，公式将显示为原始 LaTeX 文本。',done:'✅ 离线 HTML 已准备好。'},
+                ko:{building:'📦 완전 오프라인 HTML 준비 중…',asset:'리소스 포함 중',failTitle:'완전 오프라인 HTML을 만들 수 없습니다',fail:'일부 외부 리소스가 포함을 차단합니다. 해당 이미지/파일을 컴퓨터에서 업로드한 뒤 다시 내보내세요.',latexTitle:'오프라인 HTML 생성 완료',latex:'LaTeX가 켜져 있었습니다. 완전 오프라인 사용을 위해 MathJax를 비활성화하므로 수식은 원본 LaTeX 텍스트로 표시됩니다.',done:'✅ 오프라인 HTML 준비 완료.'}
+            };return d[lang]||d.en;
+        }
+        function getCssRemoteUrls(value){
+            const out=[];String(value||'').replace(/https?:\/\/[^\s'"()<>]+/gi,u=>{out.push(u);return u;});return out;
+        }
+        function collectOfflineAssetUrlsFromState(state){
+            const urls=new Set(),add=v=>{if(typeof v!=='string')return;getCssRemoteUrls(v).forEach(u=>urls.add(u));};
+            add(state?.cupImg);
+            (state?.avatars||[]).forEach(add);
+            (state?.questions||[]).forEach(col=>(col||[]).forEach(q=>add(q?.imageUrl)));
+            const st=state?.style||{};['bgStartImg','bgModalImg','bgGameBoard'].forEach(k=>add(st[k]));
+            const snd=state?.sounds||{};
+            if(snd.correct==='custom')add(snd.correctUrl);
+            if(snd.wrong==='custom')add(snd.wrongUrl);
+            if(snd.win==='custom')add(snd.winUrl);
+            return Array.from(urls).filter(u=>/^https?:\/\//i.test(u));
+        }
+        function blobToDataUrl(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result||''));r.onerror=()=>reject(r.error||new Error('FileReader error'));r.readAsDataURL(blob);});}
+        async function fetchOfflineAsset(url){
+            if(offlineAssetCache.has(url))return offlineAssetCache.get(url);
+            const task=(async()=>{
+                const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);
+                try{
+                    const res=await fetch(url,{mode:'cors',credentials:'omit',cache:'force-cache',signal:ctrl.signal});
+                    if(!res.ok)throw new Error('HTTP '+res.status);
+                    const blob=await res.blob();
+                    if(!blob||!blob.size)throw new Error('Empty resource');
+                    return await blobToDataUrl(blob);
+                }finally{clearTimeout(timer);}
+            })();
+            offlineAssetCache.set(url,task);
+            try{return await task;}catch(error){offlineAssetCache.delete(url);throw error;}
+        }
+        function makeOfflineSoundsLocal(source){
+            let h=source;
+            // Studio MP3 presets have local WebAudio equivalents in the game.
+            h=h.replace(/"correct":"mixkit_correct"/g,'"correct":"chime"');
+            h=h.replace(/"correct":"mixkit_retro"/g,'"correct":"marimba"');
+            h=h.replace(/"wrong":"mixkit_chime"/g,'"wrong":"slide"');
+            h=h.replace(/"wrong":"mixkit_hurt"/g,'"wrong":"bloop"');
+            h=h.replace(/"win":"mixkit_win"/g,'"win":"epic"');
+            return h;
+        }
+        function disableExternalLatexForOffline(source){
+            let h=source;
+            h=h.replace(/<script>window\.MathJax=\{[\s\S]*?<\/script>\s*<script id="MathJax-script"[^>]*><\/script>\s*/i,'');
+            h=h.replace(/"latexEnabled":true/g,'"latexEnabled":false');
+            return h;
+        }
+        async function prepareOfflineStandaloneHtml(sourceHtml){
+            const tx=offlineDownloadText();
+            let output=String(sourceHtml||'');
+            // Google fonts are optional styling; browser fallbacks keep the file autonomous.
+            output=output.replace(/<link href="https:\/\/fonts\.googleapis\.com\/[^"]+" rel="stylesheet">\s*/gi,'');
+            output=makeOfflineSoundsLocal(output);
+            const urls=Array.from(new Set(lastGeneratedOfflineAssetUrls||[]));
+            const failed=[];
+            for(let i=0;i<urls.length;i++){
+                const url=urls[i];
+                showSaveStatus(`📦 ${tx.asset}: ${i+1}/${urls.length}`,'#38d9ff');
+                try{
+                    const dataUrl=await fetchOfflineAsset(url);
+                    output=output.split(url).join(dataUrl);
+                }catch(error){console.warn('Offline asset could not be embedded:',url,error);failed.push(url);}
+            }
+            if(lastGeneratedOfflineLatex)output=disableExternalLatexForOffline(output);
+            output=output.replace('<!DOCTYPE html>','<!DOCTYPE html>\n<!-- English Bootcamp: self-contained offline build. External visual assets embedded at export time. -->');
+            return{html:output,failed,latexDisabled:!!lastGeneratedOfflineLatex};
+        }
         function downloadGeneratedGameHTML() {
             if(!lastGeneratedFullHTML)return;
             const blob=new Blob([lastGeneratedFullHTML],{type:'text/html;charset=utf-8'});
-            const url=URL.createObjectURL(blob); const a=document.createElement('a');
-            a.href=url; a.download='Jeopardy_Game.html'; document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(()=>URL.revokeObjectURL(url),1200);
+            const url=URL.createObjectURL(blob),a=document.createElement('a');
+            a.href=url;
+            a.download='Jeopardy_Game_ONLINE.html';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(()=>URL.revokeObjectURL(url),1500);
+            const lang=(gameConfig&&gameConfig.lang)||'ru';
+            const done={
+                ru:'✅ Обычный HTML готов. Оригинальные онлайн-звуки, шрифты и внешние ресурсы сохранены.',
+                en:'✅ Online HTML ready. Original online sounds, fonts and external resources are preserved.',
+                de:'✅ Online-HTML bereit. Originale Online-Sounds, Schriften und externe Ressourcen bleiben erhalten.',
+                es:'✅ HTML online listo. Se conservan los sonidos, fuentes y recursos externos originales.',
+                kk:'✅ Онлайн HTML дайын. Бастапқы онлайн дыбыстар, қаріптер және сыртқы ресурстар сақталды.',
+                zh:'✅ 在线 HTML 已准备好。保留原始在线音效、字体和外部资源。',
+                ko:'✅ 온라인 HTML이 준비되었습니다. 원래 온라인 사운드, 글꼴 및 외부 리소스가 유지됩니다.'
+            };
+            showSaveStatus(done[lang]||done.en,'#38ff78');
+        }
+
+        async function downloadGeneratedOfflineHTML() {
+            if(!lastGeneratedFullHTML)return;
+            const tx=offlineDownloadText();
+            showSaveStatus(tx.building,'#38d9ff');
+            let prepared;
+            try{prepared=await prepareOfflineStandaloneHtml(lastGeneratedFullHTML);}
+            catch(error){await showEditorNotice({title:tx.failTitle,message:String(error?.message||error),type:'danger',icon:'!'});return;}
+            if(prepared.failed.length){
+                const short=prepared.failed.slice(0,4).map(u=>{try{return new URL(u).hostname;}catch(e){return u.slice(0,70);}}).join('\n');
+                await showEditorNotice({title:tx.failTitle,message:tx.fail+'\n\n'+short+(prepared.failed.length>4?`\n… +${prepared.failed.length-4}`:''),type:'danger',icon:'!'});
+                showSaveStatus('⚠️ '+tx.failTitle,'#ffb000');
+                return;
+            }
+            const blob=new Blob([prepared.html],{type:'text/html;charset=utf-8'});
+            const url=URL.createObjectURL(blob),a=document.createElement('a');
+            a.href=url;a.download='Jeopardy_Game_OFFLINE.html';document.body.appendChild(a);a.click();a.remove();
+            setTimeout(()=>URL.revokeObjectURL(url),1500);
+            showSaveStatus(tx.done,'#38ff78');
+            if(prepared.latexDisabled)await showEditorNotice({title:tx.latexTitle,message:tx.latex,type:'warning',icon:'∑'});
         }
 
         function dataUrlDecodedBytes(url){if(typeof url!=='string'||!url.startsWith('data:'))return 0;const comma=url.indexOf(',');if(comma<0)return 0;const payload=url.slice(comma+1);if(/;base64/i.test(url.slice(0,comma))){const clean=payload.replace(/\s/g,'');return Math.max(0,Math.floor(clean.length*3/4)-(clean.endsWith('==')?2:clean.endsWith('=')?1:0));}try{return new Blob([decodeURIComponent(payload)]).size}catch(e){return payload.length;}}
@@ -5309,7 +5432,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         async function buildPlayerStateForExport(){
             syncFinalCupToConfig();
             const state=JSON.parse(JSON.stringify(gameConfig));
-            state.projectVersion=53;
+            state.projectVersion=55;
             delete state.bulkMode; delete state.bulkText;
             delete state.categoryBulkMode; delete state.categoryBulkText;
             delete state.questionEntryMode; delete state.forceExportWithErrors;
@@ -5337,6 +5460,8 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             const validation=validateProject(false);renderValidationReport(validation);if(validation.errors.length&&!gameConfig.forceExportWithErrors){showSaveStatus(ft().exportBlocked,'#ff315f');switchEdTab('tab-export',document.getElementById('edtab-export'));return;}if(validation.errors.length&&gameConfig.forceExportWithErrors)showSaveStatus(ft().exportingAnyway,'#ffb000');
             const playerState=await buildPlayerStateForExport();
             const standaloneState=stripQuestionAudioFromConfig(JSON.parse(JSON.stringify(gameConfig)));
+            lastGeneratedOfflineAssetUrls=collectOfflineAssetUrlsFromState(standaloneState);
+            lastGeneratedOfflineLatex=!!standaloneState.latexEnabled;
             const runtimeConfig={allowTeamNameInput:standaloneState.allowTeamNameInput,avatars:standaloneState.avatars,categories:standaloneState.categories,colColors:standaloneState.colColors,cols:standaloneState.cols,comboBonus:standaloneState.comboBonus,fireworkColor:standaloneState.fireworkColor,fireworkDuration:standaloneState.fireworkDuration,fireworkMode:standaloneState.fireworkMode,fireworkSound:standaloneState.fireworkSound,fireworkVolume:standaloneState.fireworkVolume,fireworksEnabled:standaloneState.fireworksEnabled,hardMode:standaloneState.hardMode,latexEnabled:standaloneState.latexEnabled,manualReviewEnabled:standaloneState.manualReviewEnabled,points:standaloneState.points,rows:standaloneState.rows,sounds:standaloneState.sounds,teamNames:standaloneState.teamNames,teams:standaloneState.teams,timerLimit:standaloneState.timerLimit,ui:standaloneState.ui,questions:(standaloneState.questions||[]).map(col=>(col||[]).map(q=>({cellType:q.cellType||'normal',type:q.type||'unscramble',text:q.text||'',imageUrl:q.imageUrl||'',options:Array.isArray(q.options)?q.options:[],correctAnswer:q.correctAnswer||'',explanation:q.explanation||''})))};
             let rootStyles = ':root {\n' +
                 '--start-font: ' + gameConfig.style.startFont + '; --start-color: ' + gameConfig.style.startColor + '; --start-title-size: ' + (gameConfig.style.startTitleSize||'3rem') + ';\n' +
