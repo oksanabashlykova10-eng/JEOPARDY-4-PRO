@@ -17,7 +17,7 @@
             document.head.appendChild(__jpGuard);
         }
     </script>
-    <!-- Project version 46: exact v34 base; question audio removed -->
+    <!-- Project version 52: stable v48 base; Genially export-size fix; question audio removed -->
     
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Caveat:wght@600&family=Comic+Neue:wght@700&family=Courier+Prime:wght@700&family=Exo+2:wght@400;700&family=Montserrat:wght@600&family=Orbitron:wght@500;900&family=Oswald:wght@500&family=Playfair+Display:wght@600&family=Roboto:wght@500&family=MedievalSharp&display=swap" rel="stylesheet">
     
@@ -1760,7 +1760,7 @@
         }
         
         let gameConfig = {
-            projectVersion: 48, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
+            projectVersion: 52, lang: 'ru', titleFrame: true, finalBgType: 'question', finalBgColor: '#0a0a2a', latexEnabled: false, manualReviewEnabled: false, allowTeamNameInput: true, forceExportWithErrors: false, teamNames: ['', '', '', ''], themePreset: '', visualBundle: '', startBgMode: 'image', startBgColor: '#0a0a2a', startBgColorOpacity: 100, startBgDim: 0, startBgBlur: 0,
             cols: 5, rows: 5,
             titleX: 0, titleY: -220, titleScaleX: 0.7, titleScaleY: 0.7, 
             teamX: 0, teamY: 100, teamScaleX: 0.75, teamScaleY: 0.75, 
@@ -4094,7 +4094,16 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
             return clean;
         }
 
+        function syncFinalCupToConfig(){
+            const reward=document.getElementById('reward-image');
+            if(!reward)return gameConfig.cupImg||'';
+            const live=(reward.currentSrc||reward.getAttribute('src')||reward.src||'').trim();
+            if(live)gameConfig.cupImg=live;
+            return gameConfig.cupImg||'';
+        }
+
         function exportProject() {
+            syncFinalCupToConfig();
             const clean=normaliseGameConfig(JSON.parse(JSON.stringify(stripQuestionAudioFromConfig(gameConfig))));
             const blob=new Blob([JSON.stringify(clean)],{type:'application/json;charset=utf-8'});
             const url=URL.createObjectURL(blob);
@@ -4532,7 +4541,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         const IMAGE_OPT_PROFILES = {
             background:{maxWidth:1600,maxHeight:900,quality:.84,minQuality:.64,targetBytes:480*1024,label:'1600×900'},
             question:{maxWidth:1000,maxHeight:1000,quality:.80,minQuality:.54,targetBytes:140*1024,label:'до 1000 px'},
-            exportQuestion:{maxWidth:640,maxHeight:480,quality:.60,minQuality:.48,targetBytes:62*1024,label:'Genially 640 px'},
+            exportQuestion:{maxWidth:640,maxHeight:480,quality:.58,minQuality:.42,targetBytes:55*1024,label:'Genially 640 px'},
             asset:{maxWidth:650,maxHeight:650,quality:.82,minQuality:.60,targetBytes:180*1024,label:'до 650 px'}
         };
         function formatBytes(bytes){ if(!Number.isFinite(bytes))return ''; if(bytes<1024)return bytes+' Б'; if(bytes<1048576)return (bytes/1024).toFixed(bytes<10240?1:0)+' КБ'; return (bytes/1048576).toFixed(2)+' МБ'; }
@@ -4700,7 +4709,12 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
 
         function updateCat(i, type, val) { if(type === 'color') gameConfig.colColors[i] = val; if(type === 'text') gameConfig.categories[i] = val; buildBoard(); renderQuestionsForms(); }
         function updateAva(i, val) { gameConfig.avatars[i] = val; const sel=document.getElementById('ed-avatar-theme'); if(sel) sel.value='custom'; renderAvaPreview(i, val); buildTeams(); }
-        function updateCup(val) { gameConfig.cupImg = val; document.getElementById('reward-image').src = val; }
+        function updateCup(val) {
+            gameConfig.cupImg=val;
+            const reward=document.getElementById('reward-image');
+            if(reward)reward.src=val;
+            saveToLocalStorage(true);
+        }
 
         function questionTypeLabel(q) {
             const type=(q&&q.type)||'unscramble';
@@ -5247,7 +5261,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
 
         function dataUrlDecodedBytes(url){if(typeof url!=='string'||!url.startsWith('data:'))return 0;const comma=url.indexOf(',');if(comma<0)return 0;const payload=url.slice(comma+1);if(/;base64/i.test(url.slice(0,comma))){const clean=payload.replace(/\s/g,'');return Math.max(0,Math.floor(clean.length*3/4)-(clean.endsWith('==')?2:clean.endsWith('=')?1:0));}try{return new Blob([decodeURIComponent(payload)]).size}catch(e){return payload.length;}}
         function getEmbeddedMediaStats(){const seen=new Set();let decoded=0,encodedChars=0,count=0;const walk=v=>{if(typeof v==='string'&&v.startsWith('data:')){if(!seen.has(v)){seen.add(v);decoded+=dataUrlDecodedBytes(v);encodedChars+=v.length;count++;}}else if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')Object.values(v).forEach(walk);};walk(gameConfig);return{decoded,encodedChars,count};}
-        function mediaBudgetText(stats,exactCodeBytes){const lang=gameConfig.lang||'ru',size=formatBytes(stats.decoded),code=exactCodeBytes?formatBytes(exactCodeBytes):'';const d={ru:[`Встроенные медиа: ${size} · файлов: ${stats.count}`,`Для стабильной работы в Genially лучше использовать лёгкие изображения и короткие аудио.`,`Размер подготовленного кода: ${code}`],en:[`Embedded media: ${size} · files: ${stats.count}`,`For reliable use in Genially, keep images light and audio clips short.`,`Prepared code size: ${code}`],de:[`Eingebettete Medien: ${size} · Dateien: ${stats.count}`,`Für Genially möglichst leichte Bilder und kurze Audios verwenden.`,`Größe des vorbereiteten Codes: ${code}`],es:[`Multimedia incrustada: ${size} · archivos: ${stats.count}`,`Para Genially, usa imágenes ligeras y audios cortos.`,`Tamaño del código preparado: ${code}`],kk:[`Кірістірілген медиа: ${size} · файлдар: ${stats.count}`,`Genially үшін жеңіл суреттер мен қысқа аудио қолданған дұрыс.`,`Дайын код өлшемі: ${code}`],zh:[`嵌入媒体：${size} · 文件：${stats.count}`,`为保证 Genially 稳定运行，请尽量使用较小图片和短音频。`,`已准备代码大小：${code}`],ko:[`내장 미디어: ${size} · 파일: ${stats.count}`,`Genially에서는 가벼운 이미지와 짧은 오디오를 권장합니다.`,`준비된 코드 크기: ${code}`]};return d[lang]||d.en;}
+        function mediaBudgetText(stats,exactCodeBytes){const lang=gameConfig.lang||'ru',size=formatBytes(stats.decoded),code=exactCodeBytes?formatBytes(exactCodeBytes):'';const d={ru:[`Встроенные медиа: ${size} · файлов: ${stats.count}`,`Для Genially редактор автоматически создаёт облегчённые копии картинок. Исходные картинки проекта не изменяются.`,`Размер подготовленного кода: ${code}`],en:[`Embedded media: ${size} · files: ${stats.count}`,`For Genially, the editor automatically creates lighter export copies of question images. Project images are not changed.`,`Prepared code size: ${code}`],de:[`Eingebettete Medien: ${size} · Dateien: ${stats.count}`,`Für Genially möglichst leichte Bilder und kurze Audios verwenden.`,`Größe des vorbereiteten Codes: ${code}`],es:[`Multimedia incrustada: ${size} · archivos: ${stats.count}`,`Para Genially, usa imágenes ligeras y audios cortos.`,`Tamaño del código preparado: ${code}`],kk:[`Кірістірілген медиа: ${size} · файлдар: ${stats.count}`,`Genially үшін жеңіл суреттер мен қысқа аудио қолданған дұрыс.`,`Дайын код өлшемі: ${code}`],zh:[`嵌入媒体：${size} · 文件：${stats.count}`,`为保证 Genially 稳定运行，请尽量使用较小图片和短音频。`,`已准备代码大小：${code}`],ko:[`내장 미디어: ${size} · 파일: ${stats.count}`,`Genially에서는 가벼운 이미지와 짧은 오디오를 권장합니다.`,`준비된 코드 크기: ${code}`]};return d[lang]||d.en;}
         function projectImageOptimizerText(){const d={ru:{button:'⚡ СЖАТЬ КАРТИНКИ ПРОЕКТА',title:'Сжать встроенные картинки?',message:'Редактор повторно оптимизирует уже загруженные изображения вопросов. Тексты, аудио и настройки не изменятся. Перед обработкой будет создана резервная копия.',done:'Оптимизация завершена',none:'Встроенных картинок для дополнительного сжатия не найдено.',saved:'Сэкономлено'},en:{button:'⚡ COMPRESS PROJECT IMAGES',title:'Compress embedded images?',message:'The editor will re-optimize images already uploaded to questions. Text, audio and settings will not change. A backup will be created first.',done:'Optimization complete',none:'No embedded question images need additional compression.',saved:'Saved'},de:{button:'⚡ PROJEKTBILDER KOMPRIMIEREN',title:'Eingebettete Bilder komprimieren?',message:'Bereits hochgeladene Fragebilder werden erneut optimiert. Texte, Audio und Einstellungen bleiben unverändert. Vorher wird eine Sicherung erstellt.',done:'Optimierung abgeschlossen',none:'Keine eingebetteten Fragebilder zum zusätzlichen Komprimieren gefunden.',saved:'Gespart'},es:{button:'⚡ COMPRIMIR IMÁGENES DEL PROYECTO',title:'¿Comprimir imágenes incrustadas?',message:'El editor volverá a optimizar las imágenes ya cargadas en las preguntas. El texto, el audio y los ajustes no cambiarán. Antes se creará una copia de seguridad.',done:'Optimización terminada',none:'No hay imágenes incrustadas que necesiten compresión adicional.',saved:'Ahorrado'},kk:{button:'⚡ ЖОБА СУРЕТТЕРІН ҚЫСУ',title:'Кірістірілген суреттерді қысу керек пе?',message:'Редактор сұрақтарға бұрын жүктелген суреттерді қайта оңтайландырады. Мәтін, аудио және баптаулар өзгермейді. Алдымен резервтік көшірме жасалады.',done:'Оңтайландыру аяқталды',none:'Қосымша қысылатын кірістірілген суреттер табылмады.',saved:'Үнемделді'},zh:{button:'⚡ 压缩项目图片',title:'压缩嵌入图片？',message:'编辑器会重新优化已上传到题目中的图片。文字、音频和设置不会改变，并会先创建备份。',done:'优化完成',none:'没有需要进一步压缩的嵌入题目图片。',saved:'已节省'},ko:{button:'⚡ 프로젝트 이미지 압축',title:'내장 이미지를 압축할까요?',message:'질문에 이미 업로드된 이미지를 다시 최적화합니다. 텍스트, 오디오 및 설정은 변경되지 않으며 먼저 백업을 만듭니다.',done:'최적화 완료',none:'추가로 압축할 내장 질문 이미지가 없습니다.',saved:'절약'}};return d[gameConfig.lang]||d.en;}
         function loadImageFromDataUrl(dataUrl){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=dataUrl;});}
         async function optimizeImageDataUrl(dataUrl,profileName='question'){const before=dataUrlDecodedBytes(dataUrl);if(!dataUrl||!dataUrl.startsWith('data:image/')||/^data:image\/gif/i.test(dataUrl))return{dataUrl,before,after:before,skipped:true};const profile=IMAGE_OPT_PROFILES[profileName]||IMAGE_OPT_PROFILES.question;const img=await loadImageFromDataUrl(dataUrl),w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;let scale=Math.min(1,profile.maxWidth/w,profile.maxHeight/h),nw=Math.max(1,Math.round(w*scale)),nh=Math.max(1,Math.round(h*scale)),canvas=document.createElement('canvas'),quality=profile.quality,blob=null;const draw=()=>{canvas.width=nw;canvas.height=nh;const ctx=canvas.getContext('2d',{alpha:true});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,nw,nh);};const encode=q=>new Promise(resolve=>canvas.toBlob(resolve,'image/webp',q));draw();blob=await encode(quality);if(!blob)return{dataUrl,before,after:before,skipped:true};const target=profile.targetBytes||Infinity,minQ=profile.minQuality||.54;while(blob.size>target&&quality>minQ+.01){quality=Math.max(minQ,quality-.07);const n=await encode(quality);if(!n)break;blob=n;}let rounds=0;while(blob.size>target*1.18&&nw>520&&nh>360&&rounds<3){nw=Math.max(1,Math.round(nw*.84));nh=Math.max(1,Math.round(nh*.84));quality=Math.max(minQ,profile.quality-.08);draw();const n=await encode(quality);if(!n)break;blob=n;rounds++;while(blob.size>target&&quality>minQ+.01){quality=Math.max(minQ,quality-.07);const b2=await encode(quality);if(!b2)break;blob=b2;}}if(blob.size>=before)return{dataUrl,before,after:before,width:w,height:h,newWidth:w,newHeight:h,skipped:true};const out=await readFileAsDataURL(blob);return{dataUrl:out,before,after:blob.size,width:w,height:h,newWidth:nw,newHeight:nh,skipped:false};}
@@ -5255,8 +5269,9 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         function updateMediaBudgetDisplay(exactCodeBytes){const el=document.getElementById('media-weight-card');if(!el)return;const st=getEmbeddedMediaStats(),txt=mediaBudgetText(st,exactCodeBytes);el.className='media-weight-card'+(st.decoded>5*1024*1024?' danger':st.decoded>2.5*1024*1024?' warn':'');el.innerHTML=`<strong>${txt[0]}</strong><br>${txt[1]}${exactCodeBytes?`<br>${txt[2]}`:''}`;const b=document.getElementById('btn-optimize-project-images');if(b)b.textContent=projectImageOptimizerText().button;}
 
         async function buildPlayerStateForExport(){
+            syncFinalCupToConfig();
             const state=JSON.parse(JSON.stringify(gameConfig));
-            state.projectVersion=46;
+            state.projectVersion=52;
             delete state.bulkMode; delete state.bulkText;
             delete state.categoryBulkMode; delete state.categoryBulkText;
             delete state.questionEntryMode; delete state.forceExportWithErrors;
@@ -5272,7 +5287,7 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
                 showSaveStatus(gameConfig.lang==='ru'?'⚡ Подготовка картинок для публикации…':'⚡ Optimizing images for publishing…','#38d9ff');
                 for(const q of targets){
                     try{
-                        const res=await optimizeImageDataUrl(q.imageUrl,'question');
+                        const res=await optimizeImageDataUrl(q.imageUrl,'exportQuestion');
                         if(res&&res.dataUrl&&res.after<res.before)q.imageUrl=res.dataUrl;
                     }catch(error){console.warn('Player image optimization failed',error);}
                 }
@@ -5283,7 +5298,8 @@ CHOICE에서는 | 뒤 첫 번째 선택지가 항상 정답입니다. INPUT은 �
         async function generateGameCode() {
             const validation=validateProject(false);renderValidationReport(validation);if(validation.errors.length&&!gameConfig.forceExportWithErrors){showSaveStatus(ft().exportBlocked,'#ff315f');switchEdTab('tab-export',document.getElementById('edtab-export'));return;}if(validation.errors.length&&gameConfig.forceExportWithErrors)showSaveStatus(ft().exportingAnyway,'#ffb000');
             const playerState=await buildPlayerStateForExport();
-            const runtimeConfig={allowTeamNameInput:playerState.allowTeamNameInput,avatars:playerState.avatars,categories:playerState.categories,colColors:playerState.colColors,cols:playerState.cols,comboBonus:playerState.comboBonus,fireworkColor:playerState.fireworkColor,fireworkDuration:playerState.fireworkDuration,fireworkMode:playerState.fireworkMode,fireworkSound:playerState.fireworkSound,fireworkVolume:playerState.fireworkVolume,fireworksEnabled:playerState.fireworksEnabled,hardMode:playerState.hardMode,latexEnabled:playerState.latexEnabled,manualReviewEnabled:playerState.manualReviewEnabled,points:playerState.points,rows:playerState.rows,sounds:playerState.sounds,teamNames:playerState.teamNames,teams:playerState.teams,timerLimit:playerState.timerLimit,ui:playerState.ui,questions:(playerState.questions||[]).map(col=>(col||[]).map(q=>({cellType:q.cellType||'normal',type:q.type||'unscramble',text:q.text||'',imageUrl:q.imageUrl||'',options:Array.isArray(q.options)?q.options:[],correctAnswer:q.correctAnswer||'',explanation:q.explanation||''})))};
+            const standaloneState=stripQuestionAudioFromConfig(JSON.parse(JSON.stringify(gameConfig)));
+            const runtimeConfig={allowTeamNameInput:standaloneState.allowTeamNameInput,avatars:standaloneState.avatars,categories:standaloneState.categories,colColors:standaloneState.colColors,cols:standaloneState.cols,comboBonus:standaloneState.comboBonus,fireworkColor:standaloneState.fireworkColor,fireworkDuration:standaloneState.fireworkDuration,fireworkMode:standaloneState.fireworkMode,fireworkSound:standaloneState.fireworkSound,fireworkVolume:standaloneState.fireworkVolume,fireworksEnabled:standaloneState.fireworksEnabled,hardMode:standaloneState.hardMode,latexEnabled:standaloneState.latexEnabled,manualReviewEnabled:standaloneState.manualReviewEnabled,points:standaloneState.points,rows:standaloneState.rows,sounds:standaloneState.sounds,teamNames:standaloneState.teamNames,teams:standaloneState.teams,timerLimit:standaloneState.timerLimit,ui:standaloneState.ui,questions:(standaloneState.questions||[]).map(col=>(col||[]).map(q=>({cellType:q.cellType||'normal',type:q.type||'unscramble',text:q.text||'',imageUrl:q.imageUrl||'',options:Array.isArray(q.options)?q.options:[],correctAnswer:q.correctAnswer||'',explanation:q.explanation||''})))};
             let rootStyles = ':root {\n' +
                 '--start-font: ' + gameConfig.style.startFont + '; --start-color: ' + gameConfig.style.startColor + '; --start-title-size: ' + (gameConfig.style.startTitleSize||'3rem') + ';\n' +
                 '--fin-title-font: ' + gameConfig.style.finTitleFont + '; --fin-title-color: ' + gameConfig.style.finTitleColor + ';\n' +
